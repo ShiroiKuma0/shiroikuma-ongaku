@@ -112,7 +112,8 @@ class SimplePlayer : BasePlayerFragment() {
             val transition = AutoTransition()
             transition.duration = 500L
             transition.excludeChildren(binding.pager, true)
-            TransitionManager.beginDelayedTransition(binding.root, transition)
+            // Fork: our layout wraps the player in a root the binding types as View.
+            (binding.root as? ViewGroup)?.let { TransitionManager.beginDelayedTransition(it, transition) }
         }
 
         binding.stripContainer.visibility = if (show) View.VISIBLE else View.GONE
