@@ -11,7 +11,7 @@
 
 - `origin` = `git@github.com:ShiroiKuma0/shiroikuma-ongaku.git` (SSH, push here).
 - `upstream` = `https://github.com/Hamza417/Felicity.git` (HTTPS, **fetch only**).
-- Upstream tags releases `X.Y.Z_alpha` (no `v`); master usually sits one untagged patch ahead of the newest tag. `custom` tracks the **latest release tag** (currently `0.0.35_alpha`).
+- Upstream tags releases `X.Y.Z_alpha` (no `v`); master usually sits one untagged patch ahead of the newest tag. `custom` tracks the **latest release tag** (currently `0.0.36_alpha`).
 
 ## Skills (`.claude/skills/`)
 
@@ -22,7 +22,7 @@
 ## Build, versioning, signing
 
 - **Flavor:** `foss` (not `play`) → `:music:assembleFossRelease`. **ABI:** `arm64-v8a` only.
-- **versionName** = `<base_tag>+<NNN>` with the counter **zero-padded to three digits** (e.g. `0.0.35_alpha+001`); **versionCode** = `<upstream code>*10000 + N` (e.g. `350001`, plain integer — padding is text only). `N` is a local counter in `~/tmp/.shiroikuma_ongaku_build`, **reset to 1 on each upstream-tag change**, injected via `-PshiroikumaVersionName` / `-PshiroikumaVersionCode` (no per-build commit). Padding is the global `after-build` rule (2026-08-01) so names and tags sort in build order; tags published before it (`0.0.27_alpha+1` and earlier) keep their unpadded form and are never renamed.
+- **versionName** = `<base_tag>+<NNN>` with the counter **zero-padded to three digits** (e.g. `0.0.36_alpha+001`); **versionCode** = `<upstream code>*10000 + N` (e.g. `360001`, plain integer — padding is text only). `N` is a local counter in `~/tmp/.shiroikuma_ongaku_build`, **reset to 1 on each upstream-tag change**, injected via `-PshiroikumaVersionName` / `-PshiroikumaVersionCode` (no per-build commit). Padding is the global `after-build` rule (2026-08-01) so names and tags sort in build order; tags published before it (`0.0.27_alpha+1` and earlier) keep their unpadded form and are never renamed.
 - **APK:** `shiroikuma-ongaku_<versionName>_arm64-v8a.apk` → `~/tmp/` then delivered by `/after-build`.
 - **Signing:** keystore `~/.android-keystores/shiroikuma-ongaku.jks` (alias `ongaku`); password in `~/.android-keystores/shiroikuma-ongaku.pw` (mode 600, **out of repo**) + the vault. `local.properties` is regenerated each build (gitignored) reading that `.pw` — **no secret ever enters git**.
 - **Toolchain:** JDK 21, SDK platform-36 / build-tools 36.x, NDK `28.2.13676358` (installed, matches upstream pin), CMake 3.22.1, AGP 9.1.1 / Kotlin 2.3.21 / KSP 2.3.4, Gradle 9.8.1 wrapper. Invoke `sh ./gradlew` (gradlew is committed mode 644 — never `chmod +x`).
@@ -52,7 +52,9 @@ Multi-module Groovy-DSL Gradle project. App module `:music`; libraries `:theme :
 
 ## Current status
 
-Tracking upstream tag `0.0.35_alpha` (rebased 2026-11-23, from `0.0.33_alpha` over `0.0.34_alpha`); 74 commits on `custom`. Current build = `0.0.35_alpha+003` (code `350003`, released 2026-11-24; `+001` never left the PC, `+002` was the first delivered). It carries the black-yellow theme applied in full (pill buttons and menus, outlined switches, the folding UI page with its chip index, per-item colour roles — since `+003` also role-coloured icons on the Dashboard, the ArtFlow side bar and the unfilled tiles of the tiled home, and the dialog roles on every one of upstream's dialogs) and a **complete Japanese translation**: upstream itself has none, so `shared/src/main/res/values-ja/` (`strings.xml`, `plurals.xml`, `play_strings.xml`) is the fork's own and must gain every key a new upstream tag adds — compare the key sets after each rebase.
+Tracking upstream tag `0.0.36_alpha` (rebased 2026-11-29, from `0.0.35_alpha`); 78 commits on `custom` before the release commit. Current build = `0.0.36_alpha+003` (code `360003`, built and delivered 2026-12-02, published the same day; it adds the player layout guard; `+002` of 2026-11-29 was the theme build, `+001` the plain rebase; the release before it is `0.0.35_alpha+003`). Since `+002` the UI page opens with “App language” (`music/.../shiroikuma/SkLanguage.kt`: the short list, the picker with bundled flags from `tools/sk_flags.py`, and the application-wide locale; the stored value is upstream's own `ConfigurationPreferences` language), toasts have roles of their own, and upstream's new `CardPopupMenu` draws pill rows. It carries the black-yellow theme applied in full (pill buttons and menus, outlined switches, the folding UI page with its chip index, per-item colour roles — since `+003` also role-coloured icons on the Dashboard, the ArtFlow side bar and the unfilled tiles of the tiled home, and the dialog roles on every one of upstream's dialogs) and a **complete Japanese translation**: upstream itself has none, so `shared/src/main/res/values-ja/` (`strings.xml`, `plurals.xml`, `play_strings.xml`) is the fork's own and must gain every key a new upstream tag adds — compare the key sets after each rebase.
+
+**Open fault — collapsed player (2026-12-02).** Opened by the automation intent in the car, the player once showed only the seek bar at the top edge (content measured with almost no height). The cause is unknown: seventeen attempts over adb (fresh screen over a live service, folded and unfolded, forced rebuilds) laid it out correctly. Since `+003` `BasePlayerFragment.checkPlayerLayout()` looks 0.9 s after the player comes to the front, writes `player-layout` lines with the whole geometry to the diagnostic file when it is collapsed, forces a re-layout and, failing that, reopens the page once. When the fault next occurs, read those lines first — they are the evidence for the real fix; the guard is a net, not the fix.
 
 ---
 
