@@ -773,8 +773,11 @@ object MediaPlaybackManager {
      *
      * Callers that only *paint* playback state (dim, meteors, icons) should use this;
      * callers that *drive* playback still want the controller-backed [isPlaying].
+     *
+     * Named apart from upstream's [isPlaybackActive] (0.0.36_alpha), which reports the
+     * playback *intent* for engine rebuilds and must not look at the controller mirror.
      */
-    fun isPlaybackActive(): Boolean {
+    fun isPlaybackShown(): Boolean {
         return mediaController?.isPlaying == true ||
                 lastKnownPlaybackState == MediaConstants.PLAYBACK_PLAYING
     }
@@ -1199,7 +1202,7 @@ object MediaPlaybackManager {
         mediaController?.pause()
         currentSongPosition = 0
         // The end of the queue arrives as STATE_ENDED, which never routes through
-        // notifyPlaybackState() — keep the cached state honest so [isPlaybackActive] does
+        // notifyPlaybackState() — keep the cached state honest so [isPlaybackShown] does
         // not keep reporting "playing" after the queue has run out.
         lastKnownPlaybackState = MediaConstants.PLAYBACK_PAUSED
         scope.launch {

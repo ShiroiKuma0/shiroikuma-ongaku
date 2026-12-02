@@ -575,7 +575,7 @@ abstract class BasePlayerFragment : MediaFragment() {
     private fun updateEdgeMeteorsState() {
         val overlayActive = MeteorPreferences.isOverlayEnabled() &&
                 android.provider.Settings.canDrawOverlays(requireContext())
-        edgeMeteors?.visibility = if (MeteorPreferences.isEnabled() && !overlayActive && MediaPlaybackManager.isPlaybackActive()) {
+        edgeMeteors?.visibility = if (MeteorPreferences.isEnabled() && !overlayActive && MediaPlaybackManager.isPlaybackShown()) {
             View.VISIBLE
         } else {
             View.GONE
@@ -597,7 +597,7 @@ abstract class BasePlayerFragment : MediaFragment() {
      * mirror still said "paused" while the event said "playing". Everyone else gets
      * [MediaPlaybackManager.isPlaybackActive], which never lies about a live service.
      */
-    private fun updatePlaybackDim(animate: Boolean = true, playing: Boolean = MediaPlaybackManager.isPlaybackActive()) {
+    private fun updatePlaybackDim(animate: Boolean = true, playing: Boolean = MediaPlaybackManager.isPlaybackShown()) {
         val content = (visualizer.parent as? ViewGroup)?.getChildAt(0) ?: return
         val dimmed = playing && PlayerPreferences.isVisualizerEnabled()
         val contentAlpha = if (dimmed) PLAYBACK_DIM_CONTENT_ALPHA else 1f

@@ -507,7 +507,7 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
      */
     private fun openPlayerIfPlaying() {
         if (!autoPlayerArmed) return
-        if (!MediaPlaybackManager.isPlaybackActive()) return
+        if (!MediaPlaybackManager.isPlaybackShown()) return
         if (MediaPlaybackManager.getSongs().isEmpty()) return
         if (supportFragmentManager.backStackEntryCount != 0) return
 
