@@ -19,7 +19,7 @@ import app.simple.felicity.theme.managers.ThemeManager
  * that follows the 白い熊 UI layer instead of the stock system toast chrome.
  *
  * Styling comes from [ShiroikumaPreferences] when the fork theme is enabled
- * (background / primary text / border colors, border width) and falls back to
+ * (the toast ground / text / frame roles, border width) and falls back to
  * the active [ThemeManager] theme otherwise. Corner radius and app font follow
  * the shared appearance preferences, so a flash always looks like the rest of
  * the app.
@@ -63,9 +63,9 @@ object SkFlash {
         val borderColor: Int
 
         if (ShiroikumaPreferences.isEnabled()) {
-            backgroundColor = ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.BACKGROUND)
-            textColor = ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.TEXT_PRIMARY)
-            borderColor = ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.BORDER)
+            backgroundColor = ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.TOAST_GROUND)
+            textColor = ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.TOAST_TEXT)
+            borderColor = ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.TOAST_FRAME)
         } else {
             backgroundColor = ThemeManager.theme.viewGroupTheme.backgroundColor
             textColor = ThemeManager.theme.textViewTheme.primaryTextColor

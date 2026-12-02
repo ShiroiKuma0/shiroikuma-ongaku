@@ -270,4 +270,11 @@
     <string name="sk_reset_all_colors_body">このページで設定した色は、すべて既定の色に置き換わります。書体、大きさ、そのほかの設定はそのままです。</string>
     <string name="sk_reset_all_colors_confirm">元に戻す</string>
     <string name="sk_reset_all_colors_done">すべての色を元に戻しました</string>
+    <string name="sk_section_language">アプリの言語</string>
+    <string name="sk_lang_row">言語: %1$s</string>
+    <string name="sk_lang_system">システムの既定</string>
+    <string name="sk_subgroup_toasts">トースト</string>
+    <string name="sk_color_toast_ground">トーストの地</string>
+    <string name="sk_color_toast_frame">トーストの枠</string>
+    <string name="sk_color_toast_text">トーストの文字</string>
 </resources>

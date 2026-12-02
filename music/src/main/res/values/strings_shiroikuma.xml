@@ -282,4 +282,11 @@
     <string name="sk_reset_all_colors_body">Every colour you have set on this page is replaced by its default. Fonts, sizes and the other settings stay as they are.</string>
     <string name="sk_reset_all_colors_confirm">Reset</string>
     <string name="sk_reset_all_colors_done">All colours reset</string>
+    <string name="sk_section_language">App language</string>
+    <string name="sk_lang_row">Language: %1$s</string>
+    <string name="sk_lang_system">System default</string>
+    <string name="sk_subgroup_toasts">Toasts</string>
+    <string name="sk_color_toast_ground">Toast ground</string>
+    <string name="sk_color_toast_frame">Toast frame</string>
+    <string name="sk_color_toast_text">Toast text</string>
 </resources>

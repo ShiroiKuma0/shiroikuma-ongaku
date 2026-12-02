@@ -75,6 +75,11 @@ object ShiroikumaPreferences {
     const val DIALOG_TEXT = "sk_dialog_text"
     const val DIALOG_NOTE = "sk_dialog_note"
 
+    // Toasts — the brief flash messages of SkFlash.
+    const val TOAST_GROUND = "sk_toast_ground"
+    const val TOAST_FRAME = "sk_toast_frame"
+    const val TOAST_TEXT = "sk_toast_text"
+
     // Switch roles — outline and dot, on and off. The off outline is SWITCH_OFF_DIM.
     const val SWITCH_ON_OUTLINE = "sk_switch_on_outline"
     const val SWITCH_ON_DOT = "sk_switch_on_dot"
@@ -155,6 +160,7 @@ object ShiroikumaPreferences {
             SETTINGS_NOTE,
             BUTTON_TEXT, BUTTON_FRAME, BUTTON_GROUND, BUTTON_DELETE,
             DIALOG_GROUND, DIALOG_FRAME, DIALOG_TITLE, DIALOG_TEXT, DIALOG_NOTE,
+            TOAST_GROUND, TOAST_FRAME, TOAST_TEXT,
             SWITCH_ON_OUTLINE, SWITCH_ON_DOT, SWITCH_OFF_DOT, CHECK_TICK,
             MENU_LABEL, MENU_ROW_FRAME, MENU_DIVIDER,
             MENU_ICON_CONNECT, MENU_ICON_WRITE, MENU_ICON_PERSON, MENU_ICON_SHARE,
@@ -274,6 +280,10 @@ object ShiroikumaPreferences {
             DIALOG_FRAME -> accent
             DIALOG_TITLE, DIALOG_TEXT -> text
             DIALOG_NOTE -> getEffectiveColor(TEXT_SECONDARY)
+            // Each follows the role toasts used before they had their own, until it is set.
+            TOAST_GROUND -> background
+            TOAST_FRAME -> getEffectiveColor(BORDER)
+            TOAST_TEXT -> getEffectiveColor(TEXT_PRIMARY)
             SWITCH_ON_OUTLINE, SWITCH_ON_DOT -> accent
             SWITCH_OFF_DOT -> getEffectiveColor(SWITCH_OFF_DIM)
             CHECK_TICK -> background

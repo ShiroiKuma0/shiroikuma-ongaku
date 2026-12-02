@@ -30,6 +30,7 @@ import app.simple.felicity.decoration.R
 import app.simple.felicity.decorations.behaviors.OverScrollBehavior
 import app.simple.felicity.decorations.corners.DynamicCornersNestedScrollView
 import app.simple.felicity.decorations.ripple.RippleUtils
+import app.simple.felicity.decorations.shiroikuma.SkPills
 import app.simple.felicity.decorations.typeface.TypeFaceTextView
 import app.simple.felicity.decorations.typeface.TypefaceStyle
 import app.simple.felicity.decorations.utils.TextViewUtils.setEndDrawable
@@ -204,7 +205,8 @@ class CardPopupMenu(
                 setPadding(hPad, vPad, hPad * 2, vPad)
                 isClickable = true
                 isFocusable = true
-                RippleUtils.setForegroundDrawable(this)
+                // Fork (白い熊 音楽 UI): a row of an action menu is a full-width outlined pill.
+                if (!SkPills.menuRow(this, hasAnyIcon, item.title)) RippleUtils.setForegroundDrawable(this)
                 setOnClickListener {
                     // Start dismissing *before* invoking the click callback
                     // so that any fragment navigation (like goBack()) isn't
@@ -228,7 +230,7 @@ class CardPopupMenu(
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     if (item.icon != 0) {
                         setImageDrawable(ContextCompat.getDrawable(context, item.icon))
-                        imageTintList = ColorStateList.valueOf(ThemeManager.accent.primaryAccentColor)
+                        imageTintList = ColorStateList.valueOf(SkPills.menuIconColor(context, hasAnyIcon, item.title, ThemeManager.accent.primaryAccentColor))
                     } else {
                         visibility = View.INVISIBLE
                     }
@@ -245,8 +247,8 @@ class CardPopupMenu(
             }
 
             val titleView = TypeFaceTextView(container.context).apply {
-                setTypeFaceStyle(TypefaceStyle.BOLD.style)
-                setTextColor(ThemeManager.theme.textViewTheme.primaryTextColor)
+                setTypeFaceStyle(if (SkPills.isActionMenu(hasAnyIcon)) TypefaceStyle.REGULAR.style else TypefaceStyle.BOLD.style)
+                setTextColor(SkPills.menuLabelColor(context, hasAnyIcon, item.title, ThemeManager.theme.textViewTheme.primaryTextColor))
                 text = when (item.title) {
                     is Int -> context.getString(item.title)
                     is String -> item.title
@@ -273,6 +275,7 @@ class CardPopupMenu(
             }
 
             itemLayout.addView(textColumn)
+            SkPills.addMenuChevron(itemLayout, hasAnyIcon, item.title)
             linearLayout.addView(itemLayout)
         }
 
@@ -291,7 +294,13 @@ class CardPopupMenu(
 
         val popupWidth = popupScrollView.measuredWidth
         val popupHeight = popupScrollView.measuredHeight
-        val maxHeight = (container.height * 2f / 3f).toInt()
+        // Fork (白い熊 音楽 UI): a menu does not scroll while the screen has room, so it may use
+        // the whole height between the system bars rather than two thirds of it.
+        val maxHeight = if (SkPills.enabled()) {
+            container.height - statusBarHeight - navigationBarHeight - 2 * marginPx
+        } else {
+            (container.height * 2f / 3f).toInt()
+        }
         val finalHeight = if (popupHeight > maxHeight) maxHeight else popupHeight
 
         val containerLocation = IntArray(2)
