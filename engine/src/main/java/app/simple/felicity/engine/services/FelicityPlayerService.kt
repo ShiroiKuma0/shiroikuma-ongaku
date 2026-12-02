@@ -282,6 +282,8 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
      * Debounce job for saving playback state after manual seeking.
      */
     private var seekStateSaveJob: Job? = null
+
+    /**
      * Fork (音楽端灯): the system-wide edge-meteors overlay — a [EdgeMeteorsView] hosted in
      * a TYPE_APPLICATION_OVERLAY full-screen non-touchable window while music plays, so
      * the edge lighting shows over OTHER apps. Non-null only while the window is attached.
@@ -530,7 +532,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
     private fun updateMeteorOverlay() {
         val wanted = MeteorPreferences.isEnabled() &&
                 MeteorPreferences.isOverlayEnabled() &&
-                ::player.isInitialized && player.isPlaying &&
+                isPlayerInitialized && player.isPlaying &&
                 isScreenOn &&
                 Settings.canDrawOverlays(this)
         if (wanted) addMeteorOverlay() else removeMeteorOverlay()

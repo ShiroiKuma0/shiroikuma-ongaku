@@ -210,7 +210,7 @@
     <string name="date">日付</string>
     <string name="date_taken">作成日</string>
     <string name="has_embedded_art">埋め込みのアルバムアート</string>
-    <string name="has_lrc_sidecar">LRC ファイル（別ファイル）</string>
+    <string name="has_lrc_sidecar">歌詞ファイル（別ファイル）</string>
     <string name="audio_id">音声 ID</string>
     <string name="no">いいえ</string>
     <string name="num_tracks">トラック数</string>
@@ -353,7 +353,6 @@
     <!-- Audio Pipeline Dialog — section labels -->
     <string name="track_info">トラックの情報</string>
     <string name="channels">チャンネル</string>
-    <string name="decoder_name">デコーダー名</string>
     <string name="resampler">リサンプラー</string>
     <string name="io_rate">入出力レート</string>
     <string name="resampler_type">種類</string>
@@ -416,7 +415,7 @@
     <!-- Play Store purchase screen strings -->
     <string name="simple_ui_desc">たいていの人に向く、シンプルで平らな再生画面です。</string>
     <string name="faded_ui_desc">アルバムアートをぼかして雰囲気に浸れる画面です。ダークのテーマに最も合います。</string>
-    <string name="sync_adjust_desc">ここで同期を調整すると、LRC ファイルそのもののタイムスタンプが書き換わります。</string>
+    <string name="sync_adjust_desc">ここで同期を調整すると、歌詞ファイルそのもののタイムスタンプが書き換わります。</string>
     <string name="selection_desc">選択モードはアプリ全体で働きます。アプリ内を移動して、どのアルバムやプレイリストからでも曲を選べます。終えるには「選択を解除」をタップしてください。</string>
     <string name="apply_preset">プリセットを適用</string>
     <string name="language">言語</string>
@@ -493,14 +492,14 @@
     <string name="triple">3 列</string>
     <string name="scan_library">ライブラリを読み取る</string>
     <string name="scanning_library">ライブラリを読み取り中</string>
-    <string name="getting_music_ready">音楽を準備しています…</string>
-    <string name="scan_state_cleaning">なくなった曲を取り除いています…</string>
-    <string name="scan_state_checking">今あるライブラリを確かめています…</string>
-    <string name="scan_state_discovering">ディレクトリから音楽を探しています…</string>
+    <string name="getting_music_ready">準備しています…</string>
+    <string name="scan_state_cleaning">なくなった曲を取り除いています</string>
+    <string name="scan_state_checking">今あるライブラリを確かめています</string>
+    <string name="scan_state_discovering">音楽を探しています</string>
     <string name="scan_state_discovering_count">音楽を探しています… %1$d 件</string>
-    <string name="scan_state_reading_indeterminate">曲の詳細を読んでいます…</string>
-    <string name="scan_state_reading">曲の詳細を読んでいます… %1$d/%2$d</string>
-    <string name="scan_state_saving">ライブラリに保存しています…</string>
+    <string name="scan_state_reading_indeterminate">メタデータを読んでいます</string>
+    <string name="scan_state_reading">メタデータを読んでいます… %1$d/%2$d</string>
+    <string name="scan_state_saving">ライブラリを保存しています…</string>
     <string name="scan_state_finishing">仕上げています…</string>
     <string name="scan_library_summary">音楽のディレクトリに新しいファイルや変わったファイルがないか調べ、ライブラリに加えます。すでにある項目はそのまま残ります。</string>
     <string name="refresh_library">ライブラリを作り直す</string>
@@ -591,4 +590,12 @@
     <!-- From non_translatable_string.xml: the one entry there that is translatable -->
     <string name="q_factor">Q 値</string>
 
+    <string name="crossfade">クロスフェード</string>
+    <string name="crossfade_summary">曲と曲の音を重ねながら切り替えます。</string>
+    <string name="crossfade_manual_skips">手動の曲送りでもクロスフェード</string>
+    <string name="crossfade_manual_skips_summary">次の曲や前の曲へ手動で移るときにも、クロスフェードを適用します。</string>
+    <string name="crossfade_duration">クロスフェードの長さ</string>
+    <string name="crossfade_duration_summary">曲が切り替わるときに、音を重ねる時間です。</string>
+    <string name="felicity_inure_bundle">Felicity と Inure のセット</string>
+    <string name="felicity_inure_bundle_summary">Felicity と Inure をまとめて購入すると 20% 引きになります。</string>
 </resources>

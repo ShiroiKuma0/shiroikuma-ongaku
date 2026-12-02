@@ -6,7 +6,7 @@
     <string name="billing_unavailable">この端末では Google Play の課金を利用できません。</string>
     <string name="billing_error">問題が起きました：%1$s</string>
     <string name="purchase_complete">準備が整いました。白い熊 音楽の完全版へようこそ。</string>
-    <string name="already_purchased">すでに購入済みです — 完全版をお楽しみください。</string>
+    <string name="already_purchased">すでに購入済みです。完全版をお楽しみください。</string>
     <string name="purchase_restored">購入を復元しました。おかえりなさい。</string>
     <string name="days_left">残り %1$d 日</string>
     <string name="trial_expired_short">試用期間終了</string>
