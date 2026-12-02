@@ -105,7 +105,7 @@ object SkPills {
     fun listRoleForName(name: String): Role {
         val n = name.lowercase(Locale.ROOT)
         return when {
-            arrayOf("audio", "engine", "equalizer", "library", "scan", "song").any { n.contains(it) } -> Role.CONNECT
+            arrayOf("audio", "engine", "equalizer", "library", "scan", "song", "crossfade").any { n.contains(it) } -> Role.CONNECT
             arrayOf("language", "about", "accessib", "font", "typeface", "lyrics").any { n.contains(it) } -> Role.WRITE
             else -> roleForName(n)
         }
@@ -378,7 +378,8 @@ object SkPills {
      * tint to every drawable it holds, and upstream's text view sets one from its own tint
      * mode on every theme change; an icon coloured by what its row does must survive that.
      */
-    class Icon(private val inner: Drawable, color: Int, private val size: Int) : Drawable() {
+    class Icon(private val inner: Drawable, color: Int, private val size: Int,
+               private val label: TextView? = null) : Drawable() {
         init {
             inner.mutate()
             inner.setTint(color)
@@ -387,7 +388,14 @@ object SkPills {
 
         override fun draw(canvas: Canvas) {
             val save = canvas.save()
-            canvas.translate(bounds.left.toFloat(), bounds.top + (bounds.height() - size) / 2F)
+            // A text view centres a start icon on all of its lines; the icon belongs to the
+            // label's first line, so on a wrapped label it is moved up by the difference.
+            var lift = 0F
+            val layout = label?.layout
+            if (layout != null && layout.lineCount > 1) {
+                lift = (layout.height - (layout.getLineBottom(0) - layout.getLineTop(0))) / 2F
+            }
+            canvas.translate(bounds.left.toFloat(), bounds.top + (bounds.height() - size) / 2F - lift)
             inner.draw(canvas)
             canvas.restoreToCount(save)
         }
@@ -427,7 +435,7 @@ object SkPills {
         fun apply(): Int {
             val size = iconSizeFor(label)
             val drawable = androidx.core.content.ContextCompat.getDrawable(label.context, iconRes) ?: return size
-            val icon = Icon(drawable, color, size).apply { setBounds(0, 0, size, size) }
+            val icon = Icon(drawable, color, size, label).apply { setBounds(0, 0, size, size) }
             val current = TextViewCompat.getCompoundDrawablesRelative(label)
             label.compoundDrawablePadding = size / 2
             label.setCompoundDrawablesRelative(icon, current[1], current[2], current[3])

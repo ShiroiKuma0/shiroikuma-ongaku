@@ -41,8 +41,10 @@ object LocaleUtils {
             Lang("Українська (Ukrainian)", "uk-UA"),
             // Persian
             Lang("فارسی (Persian)", "fa-IR"),
-            // Japanese — fork (白い熊 音楽): the fork's own strings are translated; upstream's
-            // are not, so its screens stay English under this choice.
+            // Fork (白い熊 音楽): Japanese is the fork's own complete translation, and French is
+            // at 88 % of upstream's strings; both are listed by the fork's “App language” picker
+            // (SkLanguage), and this list shows the same languages.
+            Lang("Français (French)", "fr-FR"),
             Lang("日本語 (Japanese)", "ja-JP"),
     )
 
