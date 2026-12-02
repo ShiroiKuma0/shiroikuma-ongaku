@@ -147,6 +147,23 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
 
     private val autoPlayerDisarm = Runnable { autoPlayerArmed = false }
 
+    /**
+     * Fork (白い熊 音楽 UI): while armed, look again a few times. Launch and play op sent at the
+     * very same instant (seen on 2026-12-02) can deliver "playing" before the screen is resumed
+     * and armed, and then no further event comes to open the player — the music played over the
+     * home panel.
+     */
+    private var autoPlayerRetries = 0
+    private val autoPlayerRetry = object : Runnable {
+        override fun run() {
+            if (!autoPlayerArmed) return
+            openPlayerIfPlaying()
+            if (autoPlayerArmed && ++autoPlayerRetries < AUTO_PLAYER_RETRY_COUNT) {
+                autoPlayerHandler.postDelayed(this, AUTO_PLAYER_RETRY_MS)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
 
         /**
@@ -484,6 +501,9 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
         autoPlayerArmed = true
         autoPlayerHandler.removeCallbacks(autoPlayerDisarm)
         openPlayerIfPlaying()
+        autoPlayerRetries = 0
+        autoPlayerHandler.removeCallbacks(autoPlayerRetry)
+        if (autoPlayerArmed) autoPlayerHandler.postDelayed(autoPlayerRetry, AUTO_PLAYER_RETRY_MS)
         // Only start the countdown once the queue is actually known: on a cold start the
         // database restore can take longer than the window itself, and onStateReady() starts
         // the countdown instead.
@@ -1037,6 +1057,7 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
         wasBackgrounded = true
         autoPlayerArmed = false
         autoPlayerHandler.removeCallbacks(autoPlayerDisarm)
+        autoPlayerHandler.removeCallbacks(autoPlayerRetry)
     }
 
     private fun savePlaybackState() {
@@ -1101,5 +1122,9 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
          * play on the mini player minutes later leaves the current page alone.
          */
         private const val AUTO_PLAYER_ARM_WINDOW_MS = 3000L
+
+        /** Fork (白い熊 音楽 UI): the armed auto-player looks again this often, this many times. */
+        private const val AUTO_PLAYER_RETRY_MS = 250L
+        private const val AUTO_PLAYER_RETRY_COUNT = 12
     }
 }

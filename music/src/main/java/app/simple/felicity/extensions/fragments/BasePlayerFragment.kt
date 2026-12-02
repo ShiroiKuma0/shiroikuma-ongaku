@@ -12,6 +12,8 @@ import android.widget.TextView
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import app.simple.felicity.R
+import app.simple.felicity.shared.shiroikuma.SkDiag
+import app.simple.felicity.shared.shiroikuma.SkDiagLog
 import app.simple.felicity.core.maths.Number.toNegative
 import app.simple.felicity.databinding.DialogBookmarkMenuBinding
 import app.simple.felicity.decorations.helpers.SwipeDownToCloseListener
@@ -80,6 +82,11 @@ abstract class BasePlayerFragment : MediaFragment() {
 
     /** Fork (音楽端灯): the edge-meteors overlay, attached in code above the visualizer. */
     private var edgeMeteors: EdgeMeteorsView? = null
+
+    /** Fork (白い熊 音楽 UI): how often [layoutGuard] has run for this view, and whether it was restored. */
+    private var layoutGuardPass = 0
+    private var restoredFromState = false
+    private val layoutGuard = Runnable { checkPlayerLayout() }
 
     /** ViewModel that decodes and exposes the per-second waveform amplitude data. */
     private val waveformViewModel: WaveformViewModel by viewModels()
@@ -192,6 +199,8 @@ abstract class BasePlayerFragment : MediaFragment() {
         savedInstanceState?.let {
             isImmersiveControlsVisible = it.getBoolean(KEY_IMMERSIVE_CONTROLS_VISIBLE, true)
         }
+        restoredFromState = savedInstanceState != null
+        layoutGuardPass = 0
 
         swipeDownListener = SwipeDownToCloseListener(this, requireView())
 
@@ -595,7 +604,7 @@ abstract class BasePlayerFragment : MediaFragment() {
      * callback) MUST pass it: re-deriving it from the media controller there is what used to
      * leave the player undimmed after an automation start or an app relaunch — the controller
      * mirror still said "paused" while the event said "playing". Everyone else gets
-     * [MediaPlaybackManager.isPlaybackActive], which never lies about a live service.
+     * [MediaPlaybackManager.isPlaybackShown], which never lies about a live service.
      */
     private fun updatePlaybackDim(animate: Boolean = true, playing: Boolean = MediaPlaybackManager.isPlaybackShown()) {
         val content = (visualizer.parent as? ViewGroup)?.getChildAt(0) ?: return
@@ -772,9 +781,103 @@ abstract class BasePlayerFragment : MediaFragment() {
         }
         updatePlaybackDim(animate = false)
         updateEdgeMeteorsState()
+        handler.removeCallbacks(layoutGuard)
+        handler.postDelayed(layoutGuard, LAYOUT_GUARD_FIRST_MS)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(layoutGuard)
+        super.onPause()
+    }
+
+    /**
+     * Fork (白い熊 音楽 UI): true when the player was laid out with no room — the fault of
+     * 2026-12-02, where the page opened by the automation intent showed only the seek bar at the
+     * top edge. Its signature is fixed whatever the cause: the transport bar has no height (or
+     * no width), or the page itself is far shorter than the container it fills.
+     */
+    private fun isLayoutCollapsed(): Boolean {
+        val root = view ?: return false
+        val container = root.parent as? View ?: return false
+        if (container.height == 0) return false
+        return mediaControls.height == 0 || mediaControls.width == 0 ||
+                root.height < container.height / 2 ||
+                seekbarContainer.height < waveformSeekbar.height
+    }
+
+    private fun describeLayout(): String {
+        val root = view ?: return "no view"
+        fun box(name: String, v: View?): String = if (v == null) "$name=null" else
+            "$name=${v.left},${v.top}-${v.right},${v.bottom} m=${v.measuredWidth}x${v.measuredHeight}" +
+                    " pad=${v.paddingTop}/${v.paddingBottom} vis=${v.visibility} laidOut=${v.isLaidOut} req=${v.isLayoutRequested}"
+        val column = (visualizer.parent as? ViewGroup)?.getChildAt(0)
+        val insets = androidx.core.view.ViewCompat.getRootWindowInsets(root)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        val cfg = resources.configuration
+        return listOf(
+                "skin=${javaClass.simpleName} restored=$restoredFromState pass=$layoutGuardPass",
+                "config=${cfg.screenWidthDp}x${cfg.screenHeightDp}dp orientation=${cfg.orientation} insets=$insets",
+                "scale=${root.scaleX}/${root.scaleY} ty=${root.translationY} alpha=${root.alpha}",
+                box("container", root.parent as? View), box("root", root), box("column", column),
+                box("frame", pager.parent as? View), box("inner", seekbarContainer.parent as? View),
+                box("pager", pager), box("seekbarContainer", seekbarContainer), box("seekbar", waveformSeekbar),
+                box("controlsRow", mediaControls.parent as? View), box("mediaControls", mediaControls),
+                box("title", title), box("lrc", lrc), box("visualizer", visualizer)
+        ).joinToString(" | ")
+    }
+
+    /**
+     * Fork (白い熊 音楽 UI): the net under the collapsed-player fault. Seventeen attempts to
+     * provoke it on the phone (fresh screen over a live service, folded and unfolded, forced
+     * rebuilds) all laid the page out correctly, so the cause is still unknown; what is known is
+     * that leaving the page and opening it again cures it. So: look shortly after the page
+     * comes to the front; if it is collapsed, write the whole geometry to the diagnostic file
+     * (the evidence for the real fix), ask for a full re-layout, look again, and if that did
+     * not help open the page afresh — once, never in a loop.
+     */
+    private fun checkPlayerLayout() {
+        val root = view ?: return
+        if (!isResumed) return
+        layoutGuardPass++
+        if (!isLayoutCollapsed()) {
+            if (layoutGuardPass > 1) {
+                SkDiagLog.raw("player-layout", "recovered after re-layout: ${describeLayout()}")
+            } else {
+                SkDiagLog.log(SkDiag.Group.SCREENS) { "player layout ok: ${describeLayout()}" }
+            }
+            return
+        }
+        SkDiagLog.raw("player-layout", "COLLAPSED: ${describeLayout()}")
+        if (layoutGuardPass == 1) {
+            fun force(v: View) {
+                v.forceLayout()
+                if (v is ViewGroup) for (i in 0 until v.childCount) force(v.getChildAt(i))
+            }
+            force(root)
+            root.requestApplyInsets()
+            root.requestLayout()
+            handler.postDelayed(layoutGuard, LAYOUT_GUARD_RECHECK_MS)
+            return
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastLayoutReopenAt < LAYOUT_GUARD_REOPEN_QUIET_MS) {
+            SkDiagLog.raw("player-layout", "still collapsed, already reopened once — left alone")
+            return
+        }
+        lastLayoutReopenAt = now
+        SkDiagLog.raw("player-layout", "still collapsed after re-layout — reopening the page")
+        try {
+            val manager = parentFragmentManager
+            val fresh = javaClass.getDeclaredConstructor().newInstance().also { it.arguments = Bundle() }
+            manager.popBackStackImmediate()
+            (manager.fragments.lastOrNull() as? ScopedFragment)?.openFragment(fresh, TAG)
+        } catch (e: Exception) {
+            SkDiagLog.raw("player-layout", "reopen failed: $e")
+        }
     }
 
     override fun onDestroyView() {
+        handler.removeCallbacks(layoutGuard)
         handler.removeCallbacks(immersiveFadeRunnable)
         // Release the direct twin-buffer connection so the audio thread no longer holds
         // a WeakReference to the now-destroyed visualizer view.
@@ -1099,6 +1202,12 @@ abstract class BasePlayerFragment : MediaFragment() {
 
         /** Fork (白い熊 音楽 UI): duration of the playback dim/restore fade. */
         private const val PLAYBACK_DIM_DURATION_MS = 600L
+
+        /** Fork (白い熊 音楽 UI): the layout guard looks once the enter transition (500 ms) is over. */
+        private const val LAYOUT_GUARD_FIRST_MS = 900L
+        private const val LAYOUT_GUARD_RECHECK_MS = 400L
+        private const val LAYOUT_GUARD_REOPEN_QUIET_MS = 15_000L
+        private var lastLayoutReopenAt = 0L
     }
 }
 
