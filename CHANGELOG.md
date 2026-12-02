@@ -521,3 +521,52 @@ The fork stack — now 73 commits — replays onto upstream’s new release tag,
 ### Packaging
 
 - versionName `0.0.35_alpha+003`, versionCode `350003`, foss flavor, arm64-v8a only, signed with the same key as every build since `0.0.26_alpha`, so it updates the previous build in place. Builds `+001` and `+002` were intermediate and are not published.
+
+## 0.0.36_alpha+003 (2026-12-02, base 0.0.36_alpha)
+
+### Rebased onto Felicity 0.0.36_alpha
+
+The fork stack — 78 commits — replays onto upstream’s new release tag, 81 upstream commits on from `0.0.35_alpha`; the build counter restarts (versionCode `360003`).
+
+**What upstream brings**
+
+- **Crossfade.** Songs fade into each other through a shared mixer with a gain envelope per source: a master switch, a duration slider from one second, a switch for manual skips, ReplayGain applied per source and a soft clipper on the output.
+- **Audiobooks:** `.m4b` files are played, with `.lrc` and `.srt` sidecar lyrics.
+- **Equalizer:** a card menu of its own for presets, redesigned preset info badges, more device profiles, and a fix for the toggle state after applying a preset.
+- **The audio pipeline dialog** is a bottom sheet and shows ReplayGain information.
+- **Simple Home and the MusicBrainz info section** are redesigned; the inline lyric line is redrawn, with word-by-word highlighting fixed.
+- **Scanner:** faster, with clearer notification texts and a background crash fixed.
+- **Fixes:** the song pausing on a decoder shift, playback stopping after the FFmpeg fallback rebuild, the playback position not saved on seek and the blank mini-player seek state on a cold launch (#184), the widget crashing from the background and its empty background, waveform label clipping, the weather effect not restarting on resume, delay-buffer clamping at hi-res sample rates.
+- **Licensing** concerns upstream’s Play flavour only (#190); this fork has no trial and no purchase.
+
+### New in the fork
+
+**App language, first on the UI page**
+
+- The 白い熊 音楽 UI page opens with “App language” — the first section and the first chip. 日本語 and English are two pinned pills; below them one framed list scrolls by itself, with “System default” first and then Deutsch, Español, Français, Italiano, Polski, Türkçe, Русский, Українська, فارسی and 简体中文, each with a bundled flag, the country and the language tag.
+- It sets the same stored value as upstream’s own language picker, so the two cannot disagree; French, 88 % translated, is added to upstream’s picker as well.
+- The chosen language is applied application-wide: notifications, the player service and the widget follow it. Upstream applied it to screens only.
+
+**Theme**
+
+- **Toasts have colour roles of their own** — ground, frame and text — under Dialogs → “Toasts”. Each keeps its present look until set, and “Reset all colours” covers them.
+- **Upstream’s new EQ-preset card menu draws pill rows** like every other menu: full-width outlined rows, role-coloured icons, a red Delete, and the whole screen height before it scrolls.
+- **Row icons sit on the first line of their label**, not on the middle of a label that wraps.
+- **The crossfade rows of the Audio settings** take the audio role colour.
+
+**Japanese**
+
+- The translation gains upstream’s eight new strings (crossfade, the Inure bundle) and the fork’s seven; twelve strings upstream reworded are translated again. The key sets of every module match.
+
+### Fixes & behaviour
+
+- **A guard under the player layout.** Opened by the automation intent, the player once showed only the seek bar at the top edge — its content laid out with almost no height. The cause is not found yet. The player now checks its own layout 0.9 s after it comes to the front; if it is collapsed it writes the whole geometry to the diagnostic file, forces a re-layout and, failing that, reopens itself once.
+- **The auto-open looks again.** When launch and play command arrive at the same instant, the music could start over the home panel; while armed, the auto-open now retries for three seconds.
+
+### Fork patches that met upstream’s changes
+
+- **Crossfade owns the player.** `player` is now a getter over the active crossfade player, so the service’s `::player.isInitialized` checks became upstream’s `isPlayerInitialized`.
+- **A function of the same name.** Upstream added `MediaPlaybackManager.isPlaybackActive()`; the fork’s query for the shown state is now `isPlaybackShown()`.
+- **`setMediaController`** keeps the fork’s listener hand-over and takes upstream’s release of the replaced controller.
+- **The carousel player’s lyric line** moved into a frame over the pager upstream; the fork’s toolbar row was kept and its old lyric slot dropped.
+- **`music/build.gradle`, the Play strings, the Dashboard and the page adapter** resolved as on every sync.
