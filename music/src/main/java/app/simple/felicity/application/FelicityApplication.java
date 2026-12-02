@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 
 import app.simple.felicity.shared.shiroikuma.SkDiag;
 import app.simple.felicity.shiroikuma.SkBackup;
+import app.simple.felicity.shiroikuma.SkLanguage;
 import dagger.hilt.android.HiltAndroidApp;
 
 /**
@@ -31,6 +32,9 @@ public class FelicityApplication extends Application {
         // keystore round-trip and are read solely from the Activity path, which keeps
         // initializing them in attachBaseContext.
         app.simple.felicity.manager.SharedPreferences.INSTANCE.init(this);
+        // Fork (白い熊 音楽 UI): upstream gives the chosen app language to Activities only;
+        // services, notifications, the widget and receivers read the application's resources.
+        SkLanguage.applyToApp(this);
         resetAudioDatabaseForSAFMigration();
         // Fork (白い熊, 2026-11-10): loads the diagnostics switches, renames any *.log files
         // an older build left behind, and applies the keep-for-N-days window.
@@ -38,6 +42,13 @@ public class FelicityApplication extends Application {
         // Fork (白い熊, 2026-09-10): favourites and playlists a restore could not attach yet
         // (the library was empty at the time) are attached at the end of every scan.
         SkBackup.installScanHook(this);
+    }
+    
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Fork (白い熊 音楽 UI): a configuration change resets the application's locale.
+        SkLanguage.applyToApp(this);
     }
     
     /**

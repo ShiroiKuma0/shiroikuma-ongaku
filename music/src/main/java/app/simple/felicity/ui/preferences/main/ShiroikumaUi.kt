@@ -66,6 +66,7 @@ import app.simple.felicity.shiroikuma.PowerAmpArtImporter
 import app.simple.felicity.shiroikuma.PowerAmpRatingsImporter
 import app.simple.felicity.shiroikuma.SkBackup
 import app.simple.felicity.shiroikuma.SkFlowLayout
+import app.simple.felicity.shiroikuma.SkLanguage
 import app.simple.felicity.theme.managers.ShiroikumaTheme
 import app.simple.felicity.theme.managers.ThemeManager
 import app.simple.felicity.ui.panels.Preferences
@@ -220,6 +221,13 @@ class ShiroikumaUi : PreferenceFragment() {
      * that was dragged by hand is applied on top by [orderedSections] and never touched.
      */
     private fun sections(): List<Sec> = listOf(
+        // “App language” is the first section, and so the first chip of the index.
+        Sec(LANGUAGE_SECTION, R.string.sk_section_language, R.drawable.ic_sk_globe, ShiroikumaPreferences.SECTION_WORDS) {
+            addActionRow(R.string.sk_lang_row, indent = 1, main = true, opens = true,
+                         icon = R.drawable.ic_sk_globe, role = ShiroikumaPreferences.SECTION_WORDS) {
+                SkLanguage.show(requireActivity())
+            }.actionLabel.text = getString(R.string.sk_lang_row, SkLanguage.currentLabel(requireContext()))
+        },
         Sec("exim", R.string.sk_eim_section, R.drawable.ic_swap, ShiroikumaPreferences.SECTION_REACH) {
             addEximRow(indent = 1)
             addPendingRestoreRow(indent = 1)
@@ -301,6 +309,12 @@ class ShiroikumaUi : PreferenceFragment() {
             addColorRow(R.string.sk_color_dialog_title, ShiroikumaPreferences.DIALOG_TITLE, indent = 1)
             addColorRow(R.string.sk_color_dialog_text, ShiroikumaPreferences.DIALOG_TEXT, indent = 1)
             addColorRow(R.string.sk_color_dialog_note, ShiroikumaPreferences.DIALOG_NOTE, indent = 1)
+            // Toasts sit here rather than in a section of their own: a section of brief
+            // flashes would be rose, and rose is used once already (音楽端灯).
+            addSubgroup(R.string.sk_subgroup_toasts, indent = 1)
+            addColorRow(R.string.sk_color_toast_ground, ShiroikumaPreferences.TOAST_GROUND, indent = 2)
+            addColorRow(R.string.sk_color_toast_frame, ShiroikumaPreferences.TOAST_FRAME, indent = 2)
+            addColorRow(R.string.sk_color_toast_text, ShiroikumaPreferences.TOAST_TEXT, indent = 2)
         },
         Sec("icons", R.string.sk_section_icons, R.drawable.ic_image, ShiroikumaPreferences.SECTION_BASE) {
             addColorRow(R.string.sk_color_icon_regular, ShiroikumaPreferences.ICON_REGULAR, indent = 1)
@@ -598,8 +612,11 @@ class ShiroikumaUi : PreferenceFragment() {
         val stored = ShiroikumaPreferences.getSectionOrder()
         if (stored.isEmpty()) return all
         val known = stored.mapNotNull { key -> all.firstOrNull { it.key == key } }
-        // A section added by a later build keeps its default place at the end.
-        return known + all.filter { it !in known }
+        // A section added by a later build keeps its default place at the end — except
+        // “App language”, which goes first in an order stored before it existed: nothing
+        // dragged it anywhere yet. An order that names it is left as it was dragged.
+        val added = all.filter { it !in known }
+        return added.filter { it.key == LANGUAGE_SECTION } + known + added.filter { it.key != LANGUAGE_SECTION }
     }
 
     private fun buildRows() {
@@ -1967,6 +1984,8 @@ class ShiroikumaUi : PreferenceFragment() {
         get() = false
 
     companion object {
+        private const val LANGUAGE_SECTION = "language"
+
         fun newInstance(): ShiroikumaUi {
             val args = Bundle()
             val fragment = ShiroikumaUi()
