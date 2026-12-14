@@ -10,7 +10,7 @@ A fork of [Felicity Music Player](https://github.com/Hamza417/Felicity) with **m
 
 Installs **side-by-side** with Felicity (app id `shiroikuma.ongaku`).
 
-**📥 Latest release: [`0.0.36_alpha+003`](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases)
+**📥 Latest release: [`0.0.36_alpha+004`](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases)
 
 </div>
 
@@ -59,6 +59,6 @@ A fork of [Felicity Music Player](https://github.com/Hamza417/Felicity) by [Hamz
 git clone https://github.com/ShiroiKuma0/shiroikuma-ongaku
 cd shiroikuma-ongaku
 git checkout custom
-sh ./gradlew :music:assembleFossRelease
+sh ./gradlew :music:buildFork
 ```
 Requires JDK 21, Android SDK platform 36, NDK 28.2.13676358, CMake 3.22.1. The release build signs with your own keystore via `local.properties` (`KEYSTORE_PATH`, `SIGNING_*`).
