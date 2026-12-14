@@ -17,12 +17,8 @@ android {
     defaultConfig {
         applicationId "shiroikuma.ongaku"
 
-        // Fork versioning (shiroikuma): the ongaku-build / upstream-new-version skills inject
-        // -PshiroikumaVersionName / -PshiroikumaVersionCode at the gradlew call (build number N
-        // lives in ~/tmp/.shiroikuma_ongaku_build). The fallbacks below are only used by a bare
-        // build (e.g. Android Studio) and are intentionally NOT kept in sync with the tracked tag.
-        versionCode((project.findProperty('shiroikumaVersionCode') ?: '260000').toString().toInteger())
-        versionName(project.findProperty('shiroikumaVersionName') ?: '0.0.26_alpha+0')
+        versionCode 36
+        versionName "0.0.36_alpha"
     }
 
     bundle {
@@ -126,6 +122,9 @@ android {
         }
     }
 }
+
+// 白い熊 音楽: the fork's version and the buildFork task. Must stay after the android block.
+apply from: rootProject.file('fork.gradle')
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
