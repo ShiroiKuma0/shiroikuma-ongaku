@@ -1,0 +1,69 @@
+// ---------------------------------------------------------------------------------------------
+// 白い熊 音楽 (shiroikuma-ongaku) — the fork's version and the buildFork task.
+//
+// Applied from music/build.gradle by ONE line placed after upstream's `android {}` block, so
+// upstream's own versionCode / versionName literals stay untouched and never conflict in a rebase.
+//
+//   - versionName "<upstream's versionName>+<BUILD_NUMBER padded to 3>", versionCode the plain
+//     FORK_VERSION_CODE; both keys live in the root gradle.properties;
+//   - `buildFork`: assemble fossRelease, copy the APK to ~/tmp under the fork's name (never over
+//     an existing file), raise both keys for the next build.
+//
+// Signing is upstream's own release config, which reads the gitignored local.properties.
+// Sync, commit and release: the global skills up, c, p
+// (sheet ~/.claude/skills/up/repos/shiroikuma-ongaku.md).
+// ---------------------------------------------------------------------------------------------
+
+def forkBuildNumber = (property('BUILD_NUMBER') as String).trim() as int
+def forkVersionCode = (property('FORK_VERSION_CODE') as String).trim() as int
+
+// Upstream's literal, as its defaultConfig has just set it — read, never edited.
+def upstreamVersionName = android.defaultConfig.versionName
+// Zero-padded in the NAME only, so +002 sorts before +010; versionCode keeps the plain integer.
+def forkVersionName = "${upstreamVersionName}+${String.format('%03d', forkBuildNumber)}"
+
+android {
+    defaultConfig {
+        versionCode forkVersionCode
+        versionName forkVersionName
+    }
+}
+println "shiroikuma-ongaku: ${forkVersionName} (${forkVersionCode})"
+
+tasks.register("buildFork") {
+    group = "build"
+    description = "Build the signed foss release APK, copy it to ~/tmp, raise BUILD_NUMBER and FORK_VERSION_CODE."
+    dependsOn("assembleFossRelease")
+
+    // Captured at configuration time — the configuration cache forbids `project` in actions.
+    def releaseApkDir = new File(projectDir, "build/outputs/apk/foss/release")
+    def propsFile = rootProject.file('gradle.properties')
+    def targetDir = new File(System.getProperty("user.home"), "tmp")
+    def apkName = "shiroikuma-ongaku_${forkVersionName}_arm64-v8a.apk"
+    def builtCode = forkVersionCode
+    def nextBuildNumber = forkBuildNumber + 1
+    def nextVersionCode = forkVersionCode + 1
+
+    doLast {
+        def apks = releaseApkDir.listFiles({ d, n -> n.endsWith(".apk") } as FilenameFilter)
+        if (!apks) {
+            throw new GradleException("No APK found in ${releaseApkDir}")
+        }
+        if (apks.any { it.name.contains("unsigned") }) {
+            throw new GradleException("The APK is unsigned — local.properties is missing its signing keys.")
+        }
+        targetDir.mkdirs()
+        def target = new File(targetDir, apkName)
+        if (target.exists()) {
+            throw new GradleException("${target} already exists — never overwrite a build.")
+        }
+        java.nio.file.Files.copy(apks.sort { it.name }[0].toPath(), target.toPath())
+        println "\u001B[1;36m>>> ${target.absolutePath}\u001B[0m"
+        println "\u001B[1;36m>>> versionCode ${builtCode}\u001B[0m"
+
+        propsFile.text = propsFile.text
+                .replaceAll(/(?m)^BUILD_NUMBER=\d+$/, "BUILD_NUMBER=${nextBuildNumber}")
+                .replaceAll(/(?m)^FORK_VERSION_CODE=\d+$/, "FORK_VERSION_CODE=${nextVersionCode}")
+        println "\u001B[1;36m>>> BUILD_NUMBER ${nextBuildNumber}, FORK_VERSION_CODE ${nextVersionCode} for the next build\u001B[0m"
+    }
+}

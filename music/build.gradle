@@ -123,6 +123,9 @@ android {
     }
 }
 
+// 白い熊 音楽: the fork's version and the buildFork task. Must stay after the android block.
+apply from: rootProject.file('fork.gradle')
+
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
 
