@@ -2,13 +2,17 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
-## Unreleased
+## 0.0.36_alpha+004 — 2026-12-14
 
 ### 白い熊 音楽
 
 - The version code is now a plain number of the fork's own, one higher with every build (`FORK_VERSION_CODE` in `gradle.properties`), no longer computed from upstream's; the build counter (`BUILD_NUMBER`) is tracked beside it. The version name keeps its form, `<upstream version>+<NNN>`.
 - One build task, `buildFork`, builds the signed APK, copies it to `~/tmp` without ever overwriting an older build, and raises both numbers.
 - This file is `CHANGELOG-shiroikuma.md` now, newest on top; upstream's own `changelogs.md` is untouched.
+
+### Upstream Felicity 0.0.36_alpha
+
+- Nothing new: the base is the same release tag as in `0.0.36_alpha+003`.
 
 ## 0.0.36_alpha+003 (2026-12-02, base 0.0.36_alpha)
 
