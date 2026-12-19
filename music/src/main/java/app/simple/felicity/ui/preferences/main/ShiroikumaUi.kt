@@ -62,6 +62,8 @@ import app.simple.felicity.preferences.MeteorPreferences
 import app.simple.felicity.preferences.ShiroikumaPreferences
 import app.simple.felicity.shared.shiroikuma.SkDiag
 import app.simple.felicity.shiroikuma.AlbumArtDownloader
+import app.simple.felicity.shiroikuma.SkLyricsBatch
+import app.simple.felicity.dialogs.shiroikuma.SkLyricsBatchPage
 import app.simple.felicity.shiroikuma.PowerAmpArtImporter
 import app.simple.felicity.shiroikuma.PowerAmpRatingsImporter
 import app.simple.felicity.shiroikuma.SkBackup
@@ -303,6 +305,32 @@ class ShiroikumaUi : PreferenceFragment() {
             addColorRow(R.string.sk_color_switch_off, ShiroikumaPreferences.SWITCH_OFF, indent = 1)
             addColorRow(R.string.sk_color_check_tick, ShiroikumaPreferences.CHECK_TICK, indent = 1)
         },
+        Sec("filters", R.string.sk_section_filters, R.drawable.ic_filter, ShiroikumaPreferences.SECTION_CONTROLS) {
+            addColorRow(R.string.sk_color_filter_kind, ShiroikumaPreferences.FILTER_KIND, indent = 1)
+            addColorRow(R.string.sk_color_filter_base, ShiroikumaPreferences.FILTER_BASE, indent = 1)
+            addColorRow(R.string.sk_color_filter_badge, ShiroikumaPreferences.FILTER_BADGE, indent = 1)
+            addSliderRow(R.string.sk_filter_badge_size, indent = 1,
+                         min = ShiroikumaPreferences.MIN_FILTER_BADGE_SIZE, max = ShiroikumaPreferences.MAX_FILTER_BADGE_SIZE,
+                         default = ShiroikumaPreferences.DEFAULT_FILTER_BADGE_SIZE,
+                         current = { ShiroikumaPreferences.getFilterBadgeSize() },
+                         label = { String.format(Locale.ROOT, "%.0f dp", it) },
+                         onChange = { ShiroikumaPreferences.setFilterBadgeSize(it) })
+            addSliderRow(R.string.sk_filter_frame_on, indent = 1,
+                         min = 1F, max = ShiroikumaPreferences.MAX_FILTER_FRAME, default = ShiroikumaPreferences.DEFAULT_FILTER_FRAME_ON,
+                         current = { ShiroikumaPreferences.getFilterFrameOn() },
+                         label = { String.format(Locale.ROOT, "%.2f dp", it) },
+                         onChange = { ShiroikumaPreferences.setFilterFrameOn(it) })
+            addSliderRow(R.string.sk_filter_frame_off, indent = 1,
+                         min = 0.5F, max = ShiroikumaPreferences.MAX_FILTER_FRAME, default = ShiroikumaPreferences.DEFAULT_FILTER_FRAME_OFF,
+                         current = { ShiroikumaPreferences.getFilterFrameOff() },
+                         label = { String.format(Locale.ROOT, "%.2f dp", it) },
+                         onChange = { ShiroikumaPreferences.setFilterFrameOff(it) })
+            addSliderRow(R.string.sk_filter_glow, indent = 1,
+                         min = 0F, max = ShiroikumaPreferences.MAX_FILTER_GLOW, default = ShiroikumaPreferences.DEFAULT_FILTER_GLOW,
+                         current = { ShiroikumaPreferences.getFilterGlow() },
+                         label = { if (it == 0F) getString(R.string.sk_none) else String.format(Locale.ROOT, "%.1f dp", it) },
+                         onChange = { ShiroikumaPreferences.setFilterGlow(it) })
+        },
         Sec("dialogs", R.string.sk_section_dialogs, R.drawable.ic_info, ShiroikumaPreferences.SECTION_REACH) {
             addColorRow(R.string.sk_color_dialog_ground, ShiroikumaPreferences.DIALOG_GROUND, indent = 1)
             addColorRow(R.string.sk_color_dialog_frame, ShiroikumaPreferences.DIALOG_FRAME, indent = 1)
@@ -374,6 +402,29 @@ class ShiroikumaUi : PreferenceFragment() {
         },
         Sec("player", R.string.sk_section_player, R.drawable.ic_play, ShiroikumaPreferences.SECTION_BASE) {
             addColorRow(R.string.sk_color_visualizer, ShiroikumaPreferences.VISUALIZER, indent = 1)
+            addColorRow(R.string.sk_color_lyrics_current, ShiroikumaPreferences.LYRICS_CURRENT, indent = 1)
+            addColorRow(R.string.sk_color_lyrics_other, ShiroikumaPreferences.LYRICS_OTHER, indent = 1)
+            addSwitchRow(R.string.sk_lyrics_source_netease, indent = 1,
+                         icon = R.drawable.ic_cloud, role = ShiroikumaPreferences.MENU_ICON_CONNECT,
+                         isChecked = { ShiroikumaPreferences.isLyricsNetEaseEnabled() },
+                         onChecked = { ShiroikumaPreferences.setLyricsNetEaseEnabled(it) })
+            addSwitchRow(R.string.sk_lyrics_source_kugou, indent = 1,
+                         icon = R.drawable.ic_cloud, role = ShiroikumaPreferences.MENU_ICON_CONNECT,
+                         isChecked = { ShiroikumaPreferences.isLyricsKugouEnabled() },
+                         onChecked = { ShiroikumaPreferences.setLyricsKugouEnabled(it) })
+            addSwitchRow(R.string.sk_volume_swipe, indent = 1,
+                         icon = R.drawable.ic_swipe_vertical, role = ShiroikumaPreferences.MENU_ICON_CONNECT,
+                         isChecked = { ShiroikumaPreferences.isVolumeSwipeEnabled() },
+                         onChecked = { ShiroikumaPreferences.setVolumeSwipeEnabled(it) })
+            addSliderRow(R.string.sk_volume_boost_max, indent = 1,
+                         min = ShiroikumaPreferences.MIN_VOLUME_BOOST_MAX.toFloat(),
+                         max = ShiroikumaPreferences.MAX_VOLUME_BOOST_MAX.toFloat(),
+                         default = ShiroikumaPreferences.DEFAULT_VOLUME_BOOST_MAX.toFloat(),
+                         current = { ShiroikumaPreferences.getVolumeBoostMax().toFloat() },
+                         label = { "${it.toInt()} %" },
+                         onChange = { ShiroikumaPreferences.setVolumeBoostMax(it.toInt()) })
+            addColorRow(R.string.sk_color_volume_level, ShiroikumaPreferences.VOLUME_LEVEL, indent = 1)
+            addColorRow(R.string.sk_color_volume_boosted, ShiroikumaPreferences.VOLUME_BOOSTED, indent = 1)
             addSwitchRow(R.string.sk_keep_screen_on, indent = 1,
                          icon = R.drawable.ic_keep_screen_on, role = ShiroikumaPreferences.MENU_ICON_VIEW,
                          isChecked = { ShiroikumaPreferences.isKeepScreenOnEnabled() },
@@ -531,6 +582,7 @@ class ShiroikumaUi : PreferenceFragment() {
             addImportPowerAmpRow(indent = 1)
             addImportPowerAmpArtRow(indent = 1)
             addDownloadAlbumArtRow(indent = 1)
+            addDownloadLyricsRow(indent = 1)
         },
         Sec("diag", R.string.sk_diag_section, R.drawable.ic_memory, ShiroikumaPreferences.SECTION_WARNING) {
             addNoteRow(getString(R.string.sk_diag_intro), indent = 1)
@@ -598,6 +650,12 @@ class ShiroikumaUi : PreferenceFragment() {
                 ShiroikumaPreferences.clearSectionOrder()
                 SkFlash.show(requireContext(), R.string.sk_reset_section_order_done)
                 skBinding.rowsContainer.post { buildRows() }
+            }
+            addActionRow(R.string.sk_reset_filter_order, indent = 1, opens = false,
+                         description = getString(R.string.sk_reset_filter_order_desc),
+                         icon = R.drawable.ic_filter, role = ShiroikumaPreferences.MENU_ICON_CONNECT) {
+                ShiroikumaPreferences.resetFilterOrder()
+                SkFlash.show(requireContext(), R.string.sk_reset_filter_order_done)
             }
             addActionRow(R.string.sk_reset_all_colors, indent = 1, opens = false,
                          description = getString(R.string.sk_reset_all_colors_desc),
@@ -1282,6 +1340,28 @@ class ShiroikumaUi : PreferenceFragment() {
                      icon = R.drawable.ic_cloud, role = ShiroikumaPreferences.MENU_ICON_CONNECT,
                      description = getString(R.string.sk_download_album_art_desc)) {
             downloadMissingAlbumArt()
+        }
+    }
+
+    /**
+     * Timed lyrics for every song without them. The row opens the run's own page, where it is
+     * started, stopped and watched; the run belongs to [SkLyricsBatch] and goes on when that
+     * page and this one are left, and the row's explanation shows how far it is.
+     */
+    private fun addDownloadLyricsRow(indent: Int) {
+        val row = addActionRow(R.string.sk_lyrics_batch, indent, opens = true,
+                               icon = R.drawable.ic_lyrics, role = ShiroikumaPreferences.MENU_ICON_CONNECT,
+                               description = getString(R.string.sk_lyrics_batch_desc)) {
+            SkLyricsBatchPage.show(requireContext())
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            SkLyricsBatch.state.collect { state ->
+                row.actionDesc.text = when {
+                    state.running -> getString(R.string.sk_lyrics_batch_running, state.done, state.total, state.found)
+                    state.finished -> getString(R.string.sk_lyrics_batch_done, state.done, state.total, state.found, state.failed)
+                    else -> getString(R.string.sk_lyrics_batch_desc)
+                }
+            }
         }
     }
 

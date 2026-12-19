@@ -15,6 +15,7 @@ import app.simple.felicity.decorations.overscroll.VerticalListViewHolder
 import app.simple.felicity.decorations.utils.TextViewUtils.setEndDrawable
 import app.simple.felicity.repository.models.LrcLibResponse
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * RecyclerView adapter for displaying a list of [LrcLibResponse] search results in
@@ -113,10 +114,10 @@ class AdapterLrcSearch(
             val album = response.albumName?.takeIf { it.isNotBlank() }
             val duration = DateUtils.formatElapsedTime(response.duration.toLong())
 
-            binding.albumDuration.text = when {
-                album != null -> "$album · $duration"
-                else -> duration
-            }
+            // Fork: the source, and how far this version's length is from the song's.
+            val apart = (response.duration - targetDuration / 1000.0).roundToInt()
+            val length = if (targetDuration > 0L && apart != 0) "$duration (${if (apart > 0) "+" else "−"}${abs(apart)} s)" else duration
+            binding.albumDuration.text = listOfNotNull(album, length, response.sourceName).joinToString(" · ")
 
             val isBestMatch = abs(response.duration - (targetDuration / 1000.0)) <= 5.0
 

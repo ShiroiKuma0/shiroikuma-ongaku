@@ -27,6 +27,8 @@ import app.simple.felicity.dialogs.search.SearchFilter.Companion.showSearchFilte
 import app.simple.felicity.dialogs.search.SearchSort.Companion.showSearchSort
 import app.simple.felicity.extensions.fragments.PanelFragment
 import app.simple.felicity.models.SearchResults
+import app.simple.felicity.shiroikuma.SkSearchFilters
+import app.simple.felicity.ui.preferences.main.ShiroikumaUi
 import app.simple.felicity.preferences.SearchPreferences
 import app.simple.felicity.repository.models.Album
 import app.simple.felicity.repository.models.Artist
@@ -61,6 +63,9 @@ class Search : PanelFragment() {
     private lateinit var headerBinding: HeaderSearchBinding
 
     private var adapterSearch: AdapterSearch? = null
+
+    /** Fork: the head after the filter rule. */
+    private var filters: SkSearchFilters? = null
     private var gridLayoutManager: GridLayoutManager? = null
 
     /**
@@ -85,6 +90,10 @@ class Search : PanelFragment() {
         binding.appHeader.attachTo(binding.recyclerView, AppHeader.ScrollMode.HIDE_ON_SCROLL)
         binding.recyclerView.attachSlideFastScroller()
         headerBinding.clearButton.gone()
+        // Fork: the filter rule's head — count, tokens, fold button and fold-under.
+        filters = SkSearchFilters(requireContext(), headerBinding) {
+            openFragment(ShiroikumaUi.newInstance(), ShiroikumaUi.TAG)
+        }
 
         headerBinding.editText.showInput()
 
@@ -124,6 +133,7 @@ class Search : PanelFragment() {
 
     override fun onDestroyView() {
         adapterSearch = null
+        filters = null
         gridLayoutManager = null
         super.onDestroyView()
     }
@@ -262,6 +272,7 @@ class Search : PanelFragment() {
         )
 
         headerBinding.sortStyle.setSearchSort()
+        filters?.update(results)
 
         if (results.songs.isNotEmpty()) {
             headerBinding.chipSongs.visible()
@@ -361,8 +372,9 @@ class Search : PanelFragment() {
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         super.onSharedPreferenceChanged(sharedPreferences, key)
         when (key) {
-            SearchPreferences.SONG_SORT -> {
+            SearchPreferences.SONG_SORT, SearchPreferences.SORTING_STYLE -> {
                 headerBinding.sortStyle.setSearchSort()
+                filters?.render()
             }
 
             SearchPreferences.GRID_SIZE_PORTRAIT, SearchPreferences.GRID_SIZE_LANDSCAPE -> {

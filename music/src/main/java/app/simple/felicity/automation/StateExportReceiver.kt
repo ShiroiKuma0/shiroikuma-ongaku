@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import app.simple.felicity.manager.SharedPreferences
 import app.simple.felicity.preferences.AutomationPreferences
+import app.simple.felicity.preferences.MeteorPreferences
 import app.simple.felicity.shiroikuma.SkBackup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,7 @@ class StateExportReceiver : BroadcastReceiver() {
             }
             ACTION_EXPORT_STATE -> exportState(app, intent, goAsync(), ordered)
             ACTION_CANCEL_EXPORT -> cancelExport(intent)
+            ACTION_METEORS_SUPPRESS -> suppressMeteors(intent)
             else -> Log.w(TAG, "ignoring unknown action ${intent.action}")
         }
     }
@@ -265,6 +267,23 @@ class StateExportReceiver : BroadcastReceiver() {
         }
     }
 
+    // ------------------------------------------------------------------ METEORS_SUPPRESS
+
+    /**
+     * 音楽端灯: 自由作業盤 tells us whether the app in front is one over which the system-wide
+     * meteors are not shown — extra `suppress` true when such an app comes to the front, false
+     * when it leaves. Behind the same gate as every other action; fire-and-forget, no reply.
+     * The state is kept until the next broadcast, whatever playback does meanwhile.
+     */
+    private fun suppressMeteors(intent: Intent) {
+        authorize(intent)?.let {
+            Log.w(TAG, "METEORS_SUPPRESS $it")
+            return
+        }
+        if (!intent.hasExtra(KEY_SUPPRESS)) return
+        MeteorPreferences.setSuppressed(intent.getBooleanExtra(KEY_SUPPRESS, false))
+    }
+
     // ------------------------------------------------------------------ gate
 
     /**
@@ -382,6 +401,7 @@ class StateExportReceiver : BroadcastReceiver() {
         const val ACTION_EXPORT_STATE = "shiroikuma.ongaku.action.EXPORT_STATE"
         const val ACTION_LIST_CATEGORIES = "shiroikuma.ongaku.action.LIST_CATEGORIES"
         const val ACTION_CANCEL_EXPORT = "shiroikuma.ongaku.action.CANCEL_EXPORT"
+        const val ACTION_METEORS_SUPPRESS = "shiroikuma.ongaku.action.METEORS_SUPPRESS"
 
         /**
          * The headless export in flight, or null — process-wide, because a receiver instance
@@ -390,6 +410,7 @@ class StateExportReceiver : BroadcastReceiver() {
         private val running = AtomicReference<Run?>(null)
 
         private const val KEY_TOKEN = "token"
+        private const val KEY_SUPPRESS = "suppress"
         private const val KEY_PATH = "path"
         private const val KEY_ITEMS = "items"
         private const val KEY_PROGRESS_ACTION = "progress_action"
