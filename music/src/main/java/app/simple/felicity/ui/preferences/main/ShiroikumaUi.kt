@@ -55,7 +55,7 @@ import app.simple.felicity.dialogs.shiroikuma.SkDialogChrome
 import app.simple.felicity.dialogs.shiroikuma.SkFontPicker
 import app.simple.felicity.dialogs.shiroikuma.SkPendingRestoreDialog
 import app.simple.felicity.dialogs.shiroikuma.SkRgbaColorPicker
-import app.simple.felicity.extensions.fragments.PreferenceFragment
+import app.simple.felicity.extensions.fragments.BasePreferenceFragment
 import app.simple.felicity.preferences.AppearancePreferences
 import app.simple.felicity.preferences.AutomationPreferences
 import app.simple.felicity.preferences.MeteorPreferences
@@ -85,7 +85,7 @@ import java.util.zip.ZipFile
  * the sister forks (denwa/messeji): bold underlined section headings, deeply
  * indented items per level, tight rows, live preview of every change.
  */
-class ShiroikumaUi : PreferenceFragment() {
+class ShiroikumaUi : BasePreferenceFragment() {
 
     // Named skBinding/skHeaderBinding rather than binding/headerBinding: upstream
     // 0.0.33_alpha moved those members into PreferenceFragment, typed for its own
