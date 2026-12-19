@@ -543,8 +543,6 @@
     <string name="current_queue">キュー %1$d</string>
     <string name="rename">名前を変更</string>
     <string name="clear_queue">消去</string>
-    <string name="volume_controls">音量の操作</string>
-    <string name="volume_controls_summary">音量ボタンを押したとき、音量の操作部を表示します。</string>
     <string name="usb_dac_control_summary">アプリ内蔵の DAC ドライバーを使い、DAC へ直接音声を出力します。</string>
     <string name="stack_media_controls">再生の操作部を重ねる</string>
     <string name="stack_media_controls_summary">再生の操作部を波形と重ねて、縦の空きを広げます。</string>
@@ -572,8 +570,6 @@
     <string name="till_this_song">この曲の終わりまで</string>
     <string name="final_action">最後の動作</string>
     <string name="final_action_summary">カウントダウンが終わったあとに行う動作です。</string>
-    <string name="volume_knob_position">音量つまみの位置</string>
-    <string name="volume_knob_position_summary">音量つまみの位置を変えます。</string>
     <string name="left">左</string>
     <string name="right">右</string>
     <string name="center">中央</string>
@@ -588,7 +584,6 @@
     <string name="import_preset">プリセットを読み込む</string>
 
     <!-- From non_translatable_string.xml: the one entry there that is translatable -->
-    <string name="q_factor">Q 値</string>
 
     <string name="crossfade">クロスフェード</string>
     <string name="crossfade_summary">曲と曲の音を重ねながら切り替えます。</string>
@@ -598,4 +593,10 @@
     <string name="crossfade_duration_summary">曲が切り替わるときに、音を重ねる時間です。</string>
     <string name="felicity_inure_bundle">Felicity と Inure のセット</string>
     <string name="felicity_inure_bundle_summary">Felicity と Inure をまとめて購入すると 20% 引きになります。</string>
+    <string name="dots">点</string>
+    <string name="drag_lock">並べ替えをロック</string>
+    <string name="finish_last_song">最後の曲を最後まで再生</string>
+    <string name="finish_last_song_summary">再生中の最後の曲が終わるのを待ってから、終了時の動作を行います。</string>
+    <string name="mirror">ミラー</string>
+    <string name="tracers">トレーサー</string>
 </resources>

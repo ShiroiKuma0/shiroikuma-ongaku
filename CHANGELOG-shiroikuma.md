@@ -9,6 +9,57 @@ Everything built on top of stock Felicity, rebased onto each upstream release ta
 - **The song's menu has the “no lyrics” mark**: “Mark this song as having no lyrics”, or “Take off the ‘no lyrics’ mark” on a marked song.
 - **The versions page lists the versions without times too**, as the lesser ones: after the timed versions, dimmed, with “Not timed” first on their line in orange and without the star. The page where a version is tried says that it will not follow the song. Chosen, such a version is saved as the song's “`.txt`”; a timed file the song had is kept as “`.lrc.bak`”.
 
+- Rebased onto upstream's release tag `0.0.37_alpha`, 85 upstream commits on from `0.0.36_alpha`; the build counter starts again at `+000`. The Japanese translation has the five new strings and drops the five upstream removed.
+
+### Upstream Felicity 0.0.37_alpha
+
+Upstream's own notes for the release:
+
+#### Decoder
+- Added native **Resampler** to allow passthrough modes and prevent forced system resampling.
+- Added proper AIFF, AIFC, AIF format support.
+- Handle RAW audio in the native audio pipeline.
+
+#### Equalizer
+- Wave graph for tonal knobs that includes **Bass**, **Treble**, **Tape Saturation**, and **Stereo Widening**.
+- Wave graph for reverb knobs and its values.
+
+#### Additions, fixes and improvements
+- Added new **Tracer** theme for **Visualizer**.
+- Added drag lock button for **Playing Queue** panel. #200
+- Added **Finish Last Song** toggle in the **Sleep Timer**. #216
+- Added reset button for **Speed** and **Pitch**.
+- Fixed list style not changing in the **Simple Home**.
+- Fixed deleting a song starts playing the next song if the current state was paused.
+- Fixed **Waveform** animating its initial states.
+- Fixed **Pager** recycling everything on canceled predictive back gesture event.
+- Fixed **LRC Line View** contrast issues.
+- Fixed crash caused by **Pager** transition. #206
+- Fixed some minor contrast issues in **Knob**.
+- Fixed various visibility logic for **Volume** dialog.
+- Fixed observer colliding with manual volume changes creating two volume knob owners preventing temporarily volume changes.
+- Fixed some memory leaks.
+- Fixed abnormal 0-value deflection on **Speed** and **Pitch**.
+- Progressive **Waveform** data transition for a much smoother and premium effect.
+- Smooth delete animation for pager in **Player** panels.
+- Blend weather transitory phases for smooth weather shifts.
+- Improved auto-swipe for **Pager** for even smoother scrolling on song changes.
+- Improved **Visualizer** to have interpolated colors and appropriate palettes.
+- Landscape layout for **Sleep Timer**. #216
+- Accent/Diacritic insensitive filtering in **Search**. #236
+- Always load **Waveform** from database before debouncing. #225
+- Optimize the **Knob** to consume less resources and improve performance significantly.
+
+#### Changes
+- Relative seeking on **Waveform** for full mode instead of absolute seeking.
+- Skip including stale M3U playlists. #205
+- Moved **Speed**, **Pitch** and **Balance** knobs to the **Volume** dialog.
+- Prevent generating **Waveform** for really long audio files.
+- Default **Player** style to **Carousel**.
+- Removed **Volume Dialog** toggle: a volume key always opens upstream's volume dialog.
+- Removed **Volume Position** options.
+- Removed pan line, blinking, and round indicator from **Knob**.
+
 ## 0.0.36_alpha+017 — 2026-12-19
 
 Built in thirteen steps, `0.0.36_alpha+005` to `+017`; this is where they arrived.

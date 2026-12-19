@@ -1612,6 +1612,9 @@ class FelicityVisualizer @JvmOverloads constructor(
         /** Hit energy below which color animation is considered finished. */
         private const val HIT_IDLE = 0.01f
 
+        /** Fraction of each band slot occupied by the gap between adjacent bars (upstream's; its newer modes still use it). */
+        private const val BAR_GAP_FRACTION = 0.22f
+
         /** Fork (白い熊 音楽 UI): absolute bar thickness in dp — super-thin PowerAmp-style
          *  bars; the visual bar count derives from the screen dimension and this value. */
         private const val BAR_THICKNESS_DP = 2f
