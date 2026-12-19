@@ -2,6 +2,99 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
+## 0.0.36_alpha+017 — 2026-12-19
+
+### 白い熊 音楽
+
+- **The volume swipe takes the right fifth of the player** (20 % of its width), where it took the right tenth.
+
+## 0.0.36_alpha+016 — 2026-12-19
+
+### 白い熊 音楽
+
+- **A song nothing was found for is not asked for again for 30 days** — by the library's run and by the player's own download. The run's page says how many songs are left out and has “Ask again for those not found”.
+- **A song can be marked as having no lyrics**, and is then never asked for: with the pill under the search field on the versions page, or by tapping a song that was not found in the run's latest results. A second tap takes the mark off.
+- **Where no timed lyrics are found, text without times is taken** — from LRCLIB and NetEase, under the same conditions of length and title — and saved beside the song as “.txt”. The run's results say “not timed” for those.
+- Both lists travel in the export and the import, with the UI settings; a song is named there by artist, title and length, so the lists hold on another device.
+
+## 0.0.36_alpha+015 — 2026-12-19
+
+### 白い熊 音楽
+
+- **The lyrics run has a notification** while it is going: the progress, the song in hand and “Stop”. It keeps the run alive when the app is put away, and a line stays behind saying how the run came out.
+- **The lyrics run's buttons stand together at the bottom right**: “Start”, which becomes the red “Stop” in the same place once the run is going, and “Hide” to its left only while it runs. Before a run there is “Start” alone; the page is left by the arrow beside its title, or by Back.
+
+## 0.0.36_alpha+014 — 2026-12-19
+
+### 白い熊 音楽
+
+- **The lyrics' lines stand close together** (8 dp between them, where upstream had 22 dp), so more of the lyrics is on the screen at once — on the lyrics page and on the page where a version is tried.
+
+## 0.0.36_alpha+013 — 2026-12-19
+
+### 白い熊 音楽
+
+- **“Other versions” / “Download lyrics” sits at the bottom right of the lyrics page**, left of the looking-glass; the looking-glass and the menu button are yellow.
+- **The lyrics run's page has its buttons by role**: at the left “Start” in the accent or, while it runs, “Stop” in red; at the right “Hide” in the accent, which leaves the page and lets the run go on (“Close” when nothing runs). Each has its icon.
+
+## 0.0.36_alpha+012 — 2026-12-19
+
+### 白い熊 音楽
+
+- **“Other versions” / “Download lyrics” is a small thin pill under the artist** on the lyrics page — no longer the main pill at the top, which +011 had made of it by a misunderstanding.
+- **The cover behind the lyrics is not blurred any more**, only dimmed.
+
+## 0.0.36_alpha+011 — 2026-12-19
+
+### 白い熊 音楽
+
+- **“Other versions” / “Download lyrics” is the main pill at the top of the lyrics page**, above the lyrics and clear of the status bar, with the lyrics icon.
+- **The cover is seen behind the lyrics**: a light blur and a lighter dimming, where it was blurred and dimmed almost to black.
+
+## 0.0.36_alpha+010 — 2026-12-19
+
+### 白い熊 音楽
+
+- **The lyrics run has a page of its own** (UI → Library → “Download lyrics for every song without them”): a ring with the share done, tiles with the counts — without lyrics, found, not found, failed, to go — the song that is being asked, the time left and the time for a song, and the latest results with their source. “Start” and “Stop” are there; the run goes on when the page is closed. A song with lyrics in its tags now counts as having lyrics.
+- **A version of the lyrics is tried on a page over the whole screen**: “Previous” and “Next” at the top go through the versions, a card says what the song has on file and what this version is (source, timed or not, lines, length against the song's), and the song's own controls are there — play and pause, ten seconds back and forth, the position.
+- **The size of the fold button's badge is a measure of its own** in UI → Filters, beside its colour.
+
+## 0.0.36_alpha+009 — 2026-12-19
+
+### 白い熊 音楽
+
+- **The Search filters, completed after the rule.** A chosen chip or token has a soft glow beside its thick frame. A chip is carried by holding it — the phone ticks once when it is ready: within its group it changes its place, carried up into the row it is pinned there, and a pinned one carried back down is unpinned; held and let go, it says what it does. The count, the clearing cross and the dots stand inside the search field. UI → Filters holds the colours (kinds, the other chips, the badge) and the measures (both frames, the glow); UI → Maintenance has “Reset filter order”.
+
+## 0.0.36_alpha+008 — 2026-12-19
+
+### 白い熊 音楽
+
+- **Lyrics from more sources.** Beside LRCLIB, the versions page now asks NetEase and Kugou at the same time; every version shows its source and how far its length is from the song's. Each of the two has a switch in UI → Player.
+- **A version is tried before it is saved.** A tap on a version opens it running against the song that is playing; 「Use this one」 saves it. The file it replaces stays beside the song as “`.lrc.bak`”.
+- **The way to the versions, in words**: a pill at the top of the lyrics page — “Download lyrics” while the song has none, “Other versions” once it has. Held, the player's lyrics button goes straight there.
+- **Lyrics for the whole library**: UI → Library, “Download lyrics for every song without them”. It takes a version only when it is timed and its length and title agree with the song, never touches a song that has a lyrics file, goes on when the page is left, and stops at a second tap. The automatic download of the lyrics page uses the same sources and the same test.
+- **Search after the filter rule.** The count of what was found sits at the end of the search field, with a cross that clears every filter and three dots for shuffle, total time and list style. Under the field: the kinds of result as chips with their counts — a tap narrows to one — or, when something is on, only that, as tokens with a cross; at the right the round fold button with the number of things on. It unfolds 「Show」 and 「Sort by」 as lines of chips, in two sizes; a tap on the chosen order turns it round. The filter dialog and the sort dialog are no longer opened from this page.
+- **The volume swipe says “Volume: 85%”** (「音量: 85%」).
+- **The volume swipe shows the value alone**: in the middle of the screen, clear of the finger. The level bar is gone.
+- **Volume above 100 %: the ceiling is 200 % by default** (it was 130 %). The slider in UI → Player still sets it, 100–200 %.
+- **The swipe is the faster the faster the finger moves**: slowly it changes 1 % at a time, and a short quick stroke runs through the whole scale.
+- **Steps of 1 % also below 100 %.** The system's media volume has only a few steps; the engine's own gain now carries the rest between two of them. A volume key puts that gain back to 1 before it steps.
+
+## 0.0.36_alpha+005 — 2026-12-18
+
+### 白い熊 音楽
+
+- **Volume swipe.** On the player, a finger that goes down in the right tenth of the screen and moves up or down changes the volume; a black-yellow level bar with the number shows it while the finger is down. A tap in that strip still reaches the button under it. Switch: UI → Player.
+- **Volume above 100 %.** Past the system's highest step the swipe goes on into a boost, up to 130 % (the ceiling is a slider in UI → Player, 100–200 %). The boost is the last stage of the audio engine and has a soft limiter, so that peaks are rounded off instead of cut. With the boost on, a volume key first takes it away.
+- **The playing queue shows the favourites**: a favourite carries the favourite mark before its title.
+- **Lyrics in the theme's colours**: the line being sung in the accent, the other lines in the dim yellow — also over the cover art, where they were white and grey. Two roles of their own in UI → Player.
+- **Lyrics hold still when touched.** A tap or a drag holds the lyrics where the finger leaves them; they no longer go back to the song's place by themselves. The pill “Follow the song” lets them follow again, and a tap on a line while they are held seeks there, as before.
+- **音楽端灯 can be hidden over chosen apps**: the broadcast `shiroikuma.ongaku.action.METEORS_SUPPRESS` (extra `suppress`, behind the automation gate) takes the system-wide meteors away while a listed app is in front; 自由作業盤's 「音楽端灯」 project is to send it.
+
+### Upstream Felicity 0.0.36_alpha
+
+- Nothing new: the base is the same release tag as in `0.0.36_alpha+004`.
+
 ## 0.0.36_alpha+004 — 2026-12-14
 
 ### 白い熊 音楽

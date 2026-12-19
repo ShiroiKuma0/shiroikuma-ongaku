@@ -19,6 +19,16 @@ data class LrcLibResponse(
     @Transient
     var hasLineSync: Boolean = false
 
+    /**
+     * Fork: the server this version came from. Null means LRCLIB — Gson builds the LRCLIB
+     * results without running an initialiser, so the field cannot carry a default.
+     */
+    @Transient
+    var source: String? = null
+
+    val sourceName: String
+        get() = source ?: SOURCE_LRCLIB
+
     fun processSyncState() {
         val syncedStr = syncedLyrics ?: ""
         hasWordSync = WORD_SYNC_PATTERN.matcher(syncedStr).find()
@@ -26,6 +36,9 @@ data class LrcLibResponse(
     }
 
     companion object {
+        const val SOURCE_LRCLIB = "LRCLIB"
+        const val SOURCE_NETEASE = "NetEase"
+        const val SOURCE_KUGOU = "Kugou"
         private val WORD_SYNC_PATTERN = Pattern.compile("<\\d{1,2}:\\d{2}\\.\\d{2,3}>")
         private val LINE_SYNC_PATTERN = Pattern.compile("\\[\\d{1,2}:\\d{2}\\.\\d{2,3}]")
     }

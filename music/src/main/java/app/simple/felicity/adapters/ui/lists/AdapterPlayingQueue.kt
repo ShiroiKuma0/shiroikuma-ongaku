@@ -1,5 +1,8 @@
 package app.simple.felicity.adapters.ui.lists
 
+import androidx.core.content.ContextCompat
+import app.simple.felicity.R
+import app.simple.felicity.preferences.ShiroikumaPreferences
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -185,7 +188,8 @@ class AdapterPlayingQueue(initial: List<Audio>) : FastScrollAdapter<AdapterPlayi
                 val a = oldSongs[o];
                 val b = newSongs[n]
                 return a.title == b.title && a.artist == b.artist &&
-                        a.album == b.album && a.duration == b.duration && a.uri == b.uri
+                        a.album == b.album && a.duration == b.duration && a.uri == b.uri &&
+                        a.isFavorite == b.isFavorite
             }
         })
         songs.clear()
@@ -214,11 +218,32 @@ class AdapterPlayingQueue(initial: List<Audio>) : FastScrollAdapter<AdapterPlayi
             binding.container.setAudioID(audio.id)
         }
 
+        /**
+         * Fork (白い熊 音楽): a favourite carries the favourite mark before its title, in the
+         * accent role; the quality icon at the end of the title stays as it is.
+         */
+        private fun bindFavoriteMark(audio: Audio) {
+            val title = binding.title
+            val end = title.compoundDrawablesRelative[2]
+            val mark = if (audio.isFavorite) {
+                ContextCompat.getDrawable(title.context, R.drawable.ic_favorite_filled_16dp)?.mutate()?.apply {
+                    setTint(if (ShiroikumaPreferences.isEnabled()) {
+                        ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.ACCENT_PRIMARY)
+                    } else {
+                        ThemeManager.accent.primaryAccentColor
+                    })
+                }
+            } else null
+            title.setCompoundDrawablesRelativeWithIntrinsicBounds(mark, null, end, null)
+            title.compoundDrawablePadding = (6 * title.resources.displayMetrics.density).toInt()
+        }
+
         fun bind(audio: Audio, isLightBind: Boolean) {
             binding.title.setTextOrUnknown(audio.getProperTitle())
             binding.secondaryDetail.setTextOrUnknown(audio.getProperArtists())
             binding.tertiaryDetail.setTextOrUnknown(audio.album)
             binding.title.addAudioQualityIcon(audio)
+            bindFavoriteMark(audio)
             binding.container.enableDragHandle = !queueLocked
             bindSelectionState(audio)
 

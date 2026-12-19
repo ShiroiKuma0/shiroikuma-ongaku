@@ -150,6 +150,7 @@
                 <action android:name="shiroikuma.ongaku.action.EXPORT_STATE" />
                 <action android:name="shiroikuma.ongaku.action.LIST_CATEGORIES" />
                 <action android:name="shiroikuma.ongaku.action.CANCEL_EXPORT" />
+                <action android:name="shiroikuma.ongaku.action.METEORS_SUPPRESS" />
 
             </intent-filter>
         </receiver>
@@ -193,6 +194,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+
+        <!-- Fork: keeps the library's lyrics run alive and shows its progress when the app is put away. -->
+        <service
+            android:name=".shiroikuma.SkLyricsBatchService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
     </application>
 

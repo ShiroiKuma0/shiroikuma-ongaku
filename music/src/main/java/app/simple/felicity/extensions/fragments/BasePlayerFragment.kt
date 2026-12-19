@@ -58,7 +58,9 @@ import app.simple.felicity.repository.utils.AudioUtils.getProperAlbum
 import app.simple.felicity.repository.utils.AudioUtils.getProperArtists
 import app.simple.felicity.repository.utils.AudioUtils.getProperTitle
 import app.simple.felicity.ui.panels.Equalizer
+import app.simple.felicity.shiroikuma.SkVolumeSwipe
 import app.simple.felicity.ui.panels.Lyrics
+import app.simple.felicity.ui.subpanels.LyricsSearch
 import app.simple.felicity.ui.panels.PlayingQueue
 import app.simple.felicity.ui.panels.Search
 import app.simple.felicity.viewmodels.player.BookmarksViewModel
@@ -510,6 +512,12 @@ abstract class BasePlayerFragment : MediaFragment() {
             openFragment(Lyrics.newInstance(), Lyrics.TAG)
         }
 
+        // Fork: held, the lyrics button goes straight to the versions to download.
+        lyrics.setOnLongClickListener {
+            openFragment(LyricsSearch.newInstance(), LyricsSearch.TAG)
+            true
+        }
+
         favorite.setOnClickListener {
             toggleFavorite()
         }
@@ -863,9 +871,11 @@ abstract class BasePlayerFragment : MediaFragment() {
         updateEdgeMeteorsState()
         handler.removeCallbacks(layoutGuard)
         handler.postDelayed(layoutGuard, LAYOUT_GUARD_FIRST_MS)
+        SkVolumeSwipe.attach(this) { isResumed && !isHidden && view?.isShown == true }
     }
 
     override fun onPause() {
+        SkVolumeSwipe.detach(this)
         handler.removeCallbacks(layoutGuard)
         super.onPause()
     }

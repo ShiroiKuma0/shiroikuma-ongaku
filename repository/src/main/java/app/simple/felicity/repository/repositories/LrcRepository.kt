@@ -15,6 +15,11 @@ import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.util.Base64
+import com.google.gson.JsonParser
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlin.math.abs
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -293,7 +298,7 @@ class LrcRepository @Inject constructor(
      * @param artistName The artist's name.
      * @return List of [LrcLibResponse] objects containing synced lyrics, or empty list if none found.
      */
-    suspend fun searchLyrics(trackName: String, artistName: String): Result<List<LrcLibResponse>> {
+    suspend fun searchLyrics(trackName: String, artistName: String, includePlain: Boolean = false): Result<List<LrcLibResponse>> {
         return withContext(Dispatchers.IO) {
             try {
                 val urlBuilder = HttpUrl.Builder()
@@ -323,13 +328,186 @@ class LrcRepository @Inject constructor(
                     results.forEach { it.processSyncState() }
 
                     // Keep only entries that actually have synced lyrics — plain text is handled separately.
-                    val filteredResults = results.filter { !it.syncedLyrics.isNullOrBlank() }
+                    // Fork: with [includePlain] the untimed ones stay too, for the unattended fallback.
+                    val filteredResults = results.filter {
+                        !it.syncedLyrics.isNullOrBlank() ||
+                                (includePlain && !it.isInstrumental && !it.plainLyrics.isNullOrBlank())
+                    }
                     return@withContext Result.success(filteredResults)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error searching lyrics", e)
                 return@withContext Result.failure(e)
             }
+        }
+    }
+
+    // ---- Fork (白い熊 音楽): further sources of timed lyrics, and the replaced file kept ----
+
+    /** One GET with a browser's identity; the two servers below refuse an unknown client. */
+    private fun getText(url: HttpUrl, referer: String? = null): String? {
+        val request = Request.Builder().url(url).header("User-Agent", BROWSER_USER_AGENT)
+        if (referer != null) request.header("Referer", referer)
+        client.newCall(request.build()).execute().use { response ->
+            if (!response.isSuccessful) return null
+            return response.body.string()
+        }
+    }
+
+    private fun timedOrNull(text: String?): String? {
+        val clean = text?.removePrefix("\uFEFF")?.trim().orEmpty()
+        return clean.takeIf { TIMED_LINE.containsMatchIn(it) }
+    }
+
+    /** NetEase Cloud Music: a search, then the lyrics of the first [PER_SOURCE] songs. */
+    private fun searchNetEase(trackName: String, artistName: String, includePlain: Boolean): List<LrcLibResponse> {
+        val search = HttpUrl.Builder().scheme("https").host("music.163.com")
+            .addPathSegments("api/search/get")
+            .addQueryParameter("s", "$trackName $artistName".trim())
+            .addQueryParameter("type", "1")
+            .addQueryParameter("limit", PER_SOURCE.toString())
+            .build()
+        val body = getText(search, NETEASE_REFERER) ?: return emptyList()
+        val songs = JsonParser.parseString(body).asJsonObject
+            .getAsJsonObject("result")?.getAsJsonArray("songs") ?: return emptyList()
+        val found = ArrayList<LrcLibResponse>()
+        for (element in songs) {
+            val song = element.asJsonObject
+            val id = song.get("id")?.asLong ?: continue
+            val lyricUrl = HttpUrl.Builder().scheme("https").host("music.163.com")
+                .addPathSegments("api/song/lyric")
+                .addQueryParameter("id", id.toString())
+                .addQueryParameter("lv", "1").addQueryParameter("kv", "1").addQueryParameter("tv", "-1")
+                .build()
+            val lyric = runCatching {
+                JsonParser.parseString(getText(lyricUrl, NETEASE_REFERER) ?: "{}").asJsonObject
+                    .getAsJsonObject("lrc")?.get("lyric")?.asString
+            }.getOrNull()
+            val timed = timedOrNull(lyric)
+            // Untimed text of a few lines at least: a single line there is a note, not lyrics.
+            val untimed = if (timed == null && includePlain) {
+                lyric?.trim()?.takeIf { text -> text.lines().count { it.isNotBlank() } >= 4 }
+            } else null
+            if (timed == null && untimed == null) continue
+            val artists = song.getAsJsonArray("artists")?.mapNotNull { it.asJsonObject.get("name")?.asString }
+                ?.joinToString(", ").orEmpty()
+            found.add(LrcLibResponse(
+                    id = "$SOURCE_NETEASE:$id".hashCode(),
+                    name = song.get("name")?.asString,
+                    trackName = song.get("name")?.asString.orEmpty(),
+                    artistName = artists,
+                    albumName = song.getAsJsonObject("album")?.get("name")?.asString,
+                    duration = (song.get("duration")?.asLong ?: 0L) / 1000.0,
+                    isInstrumental = false,
+                    hasWordSync = false,
+                    plainLyrics = untimed,
+                    syncedLyrics = timed,
+                    lyricsfile = null).apply {
+                source = SOURCE_NETEASE
+                processSyncState()
+            })
+        }
+        return found
+    }
+
+    /** Kugou: the candidates for "artist - title", then each one's file as LRC. */
+    private fun searchKugou(trackName: String, artistName: String, durationMs: Long): List<LrcLibResponse> {
+        val keyword = if (artistName.isBlank()) trackName else "$artistName - $trackName"
+        val search = HttpUrl.Builder().scheme("https").host("lyrics.kugou.com")
+            .addPathSegment("search")
+            .addQueryParameter("ver", "1").addQueryParameter("man", "yes").addQueryParameter("client", "pc")
+            .addQueryParameter("keyword", keyword)
+            .addQueryParameter("duration", durationMs.coerceAtLeast(0L).toString())
+            .addQueryParameter("hash", "")
+            .build()
+        val body = getText(search) ?: return emptyList()
+        val candidates = JsonParser.parseString(body).asJsonObject.getAsJsonArray("candidates") ?: return emptyList()
+        val found = ArrayList<LrcLibResponse>()
+        for (element in candidates.take(PER_SOURCE)) {
+            val candidate = element.asJsonObject
+            val id = candidate.get("id")?.asString ?: continue
+            val key = candidate.get("accesskey")?.asString ?: continue
+            val download = HttpUrl.Builder().scheme("https").host("lyrics.kugou.com")
+                .addPathSegment("download")
+                .addQueryParameter("ver", "1").addQueryParameter("client", "pc")
+                .addQueryParameter("id", id).addQueryParameter("accesskey", key)
+                .addQueryParameter("fmt", "lrc").addQueryParameter("charset", "utf8")
+                .build()
+            val content = runCatching {
+                val encoded = JsonParser.parseString(getText(download) ?: "{}").asJsonObject.get("content")?.asString
+                encoded?.let { String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8) }
+            }.getOrNull()
+            val timed = timedOrNull(content) ?: continue
+            found.add(LrcLibResponse(
+                    id = "$SOURCE_KUGOU:$id".hashCode(),
+                    name = candidate.get("song")?.asString,
+                    trackName = candidate.get("song")?.asString.orEmpty(),
+                    artistName = candidate.get("singer")?.asString.orEmpty(),
+                    albumName = null,
+                    duration = (candidate.get("duration")?.asLong ?: 0L) / 1000.0,
+                    isInstrumental = false,
+                    hasWordSync = false,
+                    plainLyrics = null,
+                    syncedLyrics = timed,
+                    lyricsfile = null).apply {
+                source = SOURCE_KUGOU
+                processSyncState()
+            })
+        }
+        return found
+    }
+
+    /**
+     * Timed lyrics from every source that is switched on, asked at the same time: LRCLIB first
+     * in the list, then the others. One source failing does not fail the search; the search
+     * fails only when LRCLIB fails and nothing else answered.
+     */
+    suspend fun searchAllSources(
+            trackName: String,
+            artistName: String,
+            durationMs: Long,
+            netEase: Boolean,
+            kugou: Boolean,
+            includePlain: Boolean = false
+    ): Result<List<LrcLibResponse>> = coroutineScope {
+        val main = async { searchLyrics(trackName, artistName, includePlain) }
+        val second = async(Dispatchers.IO) {
+            if (netEase) runCatching { searchNetEase(trackName, artistName, includePlain) }
+                .onFailure { Log.w(TAG, "NetEase search failed: ${it.message}") }.getOrDefault(emptyList())
+            else emptyList()
+        }
+        val third = async(Dispatchers.IO) {
+            if (kugou) runCatching { searchKugou(trackName, artistName, durationMs) }
+                .onFailure { Log.w(TAG, "Kugou search failed: ${it.message}") }.getOrDefault(emptyList())
+            else emptyList()
+        }
+        val first = main.await()
+        val others = second.await() + third.await()
+        if (first.isFailure && others.isEmpty()) first
+        else Result.success(first.getOrDefault(emptyList()) + others)
+    }
+
+    /** The song's ".lrc" file as it stands, or null when there is none; nothing is written. */
+    suspend fun readLrcSidecar(audioUri: String): String? = withContext(Dispatchers.IO) { readSibling(audioUri, "lrc") }
+
+    /** True when the song has lyrics of its own: a file beside it, or lyrics in its tags. */
+    fun hasOwnLyrics(audioUri: String): Boolean =
+        SIDECAR_EXTENSIONS.any { siblingExists(audioUri, it) } ||
+                !runCatching { LyricsMetaHelper.extractEmbeddedLyrics(context, audioUri) }.getOrNull().isNullOrBlank()
+
+    /**
+     * Saves [lrcContent] as the song's lyrics and keeps what it replaces: the previous ".lrc"
+     * is written beside it as ".lrc.bak" first, so that a worse version is never the end of a
+     * good one.
+     */
+    suspend fun saveLrcKeepingOld(lrcContent: String, audioUri: String): Result<Uri> {
+        return withContext(Dispatchers.IO) {
+            val old = readSibling(audioUri, "lrc")
+            if (old != null && old.trim() != lrcContent.trim()) {
+                writeSibling(audioUri, BACKUP_EXTENSION, old)
+            }
+            deleteLrcFile(audioUri)
+            saveLrcToFile(lrcContent, audioUri)
         }
     }
 
@@ -517,6 +695,53 @@ class LrcRepository @Inject constructor(
 
     companion object {
         private const val TAG = "LrcRepository"
+
+        // Fork: the further sources.
+        const val SOURCE_NETEASE = LrcLibResponse.SOURCE_NETEASE
+        const val SOURCE_KUGOU = LrcLibResponse.SOURCE_KUGOU
+        private const val PER_SOURCE = 5
+        private const val BACKUP_EXTENSION = "lrc.bak"
+        private const val NETEASE_REFERER = "https://music.163.com/"
+        private const val BROWSER_USER_AGENT =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+        private val TIMED_LINE = Regex("\\[\\d{1,2}:\\d{2}[.:]\\d{2,3}]")
+        private val NOISE = Regex("[\\s\\p{Punct}]+")
+
+        private fun plain(text: String): String = NOISE.replace(text.lowercase(), "")
+
+        /**
+         * The version an unattended download may take: timed, within [seconds] of the song's
+         * length, and — from the sources that search loosely — with a title that agrees with
+         * the song's. Null when nothing is safe to take.
+         */
+        fun pickUnattended(results: List<LrcLibResponse>, title: String, durationSec: Double,
+                           seconds: Double = 5.0): LrcLibResponse? {
+            val wanted = plain(title)
+            return results.firstOrNull { result ->
+                !result.syncedLyrics.isNullOrBlank() &&
+                        abs(result.duration - durationSec) <= (if (result.source == null) seconds else 3.0) &&
+                        (result.source == null || plain(result.trackName).let {
+                            it.isNotEmpty() && wanted.isNotEmpty() && (it.contains(wanted) || wanted.contains(it))
+                        })
+            }
+        }
+
+        /**
+         * The fallback of an unattended download when [pickUnattended] finds nothing timed: a
+         * version with untimed text, under the same conditions of length and title.
+         */
+        fun pickUnattendedPlain(results: List<LrcLibResponse>, title: String, durationSec: Double,
+                                seconds: Double = 5.0): LrcLibResponse? {
+            val wanted = plain(title)
+            return results.firstOrNull { result ->
+                result.syncedLyrics.isNullOrBlank() && !result.plainLyrics.isNullOrBlank() &&
+                        abs(result.duration - durationSec) <= (if (result.source == null) seconds else 3.0) &&
+                        (result.source == null || plain(result.trackName).let {
+                            it.isNotEmpty() && wanted.isNotEmpty() && (it.contains(wanted) || wanted.contains(it))
+                        })
+            }
+        }
+
         private const val NETWORK_TAG = 0x1003
 
         /**

@@ -44,6 +44,7 @@ import app.simple.felicity.decorations.lrc.parser.TxtParser;
 import app.simple.felicity.decorations.ripple.FelicityRippleDrawable;
 import app.simple.felicity.decorations.typeface.TypeFace;
 import app.simple.felicity.preferences.AppearancePreferences;
+import app.simple.felicity.preferences.ShiroikumaPreferences;
 import app.simple.felicity.theme.interfaces.ThemeChangedListener;
 import app.simple.felicity.theme.managers.ThemeManager;
 import app.simple.felicity.theme.models.Accent;
@@ -56,7 +57,9 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
     
     // Default values
     private static final float DEFAULT_TEXT_SIZE = 22f; // sp
-    private static final float DEFAULT_LINE_SPACING = 22f; // dp
+    // Fork: the lines stand close, so that more of the lyrics is on the screen at once — just
+    // room for the frame of the line being sung (4 dp above and below it). Upstream: 22 dp.
+    private static final float DEFAULT_LINE_SPACING = 8f; // dp
     public static final float DEFAULT_FADE_LENGTH = 140f; // dp - length of vertical fade
     private static final float DEFAULT_SCROLL_MULTIPLIER = 1f; // Accelerated scroll multiplier
     private static final float DEFAULT_OVERSCROLL_DISTANCE = 250f; // dp - maximum overscroll distance
@@ -165,6 +168,17 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
     private float targetScrollY = 0f;
     private boolean isUserScrolling = false;
     private boolean isAutoScrollEnabled = true;
+    
+    /**
+     * Fork (白い熊 音楽): the lyrics are held. A touch — a tap or a drag — stops them from
+     * following the song, and they stay where the finger left them until the "follow" pill
+     * or a line is tapped. Mistimed lyrics would otherwise jump back to the wrong place
+     * three seconds after every scroll.
+     */
+    private boolean held = false;
+    private final android.graphics.RectF followRect = new android.graphics.RectF();
+    private final Paint followPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private String followLabel;
     private boolean isAlbumArtBackground = false;
     private boolean isTapSeek = true; // Flag to prevent auto-scroll after tap seek
     private float scrollMultiplier;
@@ -306,6 +320,80 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
         }
         
         drawLyrics(canvas);
+        drawFollowPill(canvas);
+    }
+    
+    /** Fork: holds the lyrics in place; see {@link #held}. */
+    private void hold() {
+        held = true;
+        isUserScrolling = true;
+        removeCallbacks(autoScrollRunnable);
+        invalidate();
+    }
+    
+    /** Fork: lets the lyrics follow the song again and returns to the line being sung. */
+    private void follow() {
+        held = false;
+        isUserScrolling = false;
+        removeCallbacks(autoScrollRunnable);
+        if (isAutoScrollEnabled && currentLineIndex >= 0) {
+            scrollToLine(currentLineIndex);
+        }
+        invalidate();
+    }
+    
+    /** Fork: whether the lyrics are held by a touch. */
+    public boolean isHeld() {
+        return held;
+    }
+    
+    /**
+     * Fork: the pill that ends the hold — the only action here, so it has the thick frame
+     * and bold text, and is never filled beyond its own ground.
+     */
+    private void drawFollowPill(Canvas canvas) {
+        if (!held) {
+            followRect.setEmpty();
+            return;
+        }
+        if (followLabel == null) {
+            int id = getResources().getIdentifier("sk_lyrics_follow", "string", getContext().getPackageName());
+            followLabel = id != 0 ? getResources().getString(id) : "\u25B6";
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int ground;
+        int frame;
+        int ink;
+        if (ShiroikumaPreferences.INSTANCE.isEnabled()) {
+            ground = ShiroikumaPreferences.INSTANCE.getEffectiveColor(ShiroikumaPreferences.BUTTON_GROUND);
+            frame = ShiroikumaPreferences.INSTANCE.getEffectiveColor(ShiroikumaPreferences.BUTTON_FRAME);
+            ink = ShiroikumaPreferences.INSTANCE.getEffectiveColor(ShiroikumaPreferences.BUTTON_TEXT);
+        } else {
+            ground = Color.BLACK;
+            frame = currentTextColor;
+            ink = currentTextColor;
+        }
+        followPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        followPaint.setTextSize(15f * density);
+        followPaint.setTextAlign(Paint.Align.CENTER);
+        float textWidth = followPaint.measureText(followLabel);
+        float height = 44f * density;
+        float width = textWidth + 48f * density;
+        float cx = getWidth() / 2f;
+        float bottom = getHeight() - getPaddingBottom() - 20f * density;
+        followRect.set(cx - width / 2f, bottom - height, cx + width / 2f, bottom);
+        float stroke = 3f * density;
+        followPaint.setStyle(Paint.Style.FILL);
+        followPaint.setColor(ground);
+        canvas.drawRoundRect(followRect, height / 2f, height / 2f, followPaint);
+        followPaint.setStyle(Paint.Style.STROKE);
+        followPaint.setStrokeWidth(stroke);
+        followPaint.setColor(frame);
+        canvas.drawRoundRect(followRect, height / 2f, height / 2f, followPaint);
+        followPaint.setStyle(Paint.Style.FILL);
+        followPaint.setColor(ink);
+        Paint.FontMetrics metrics = followPaint.getFontMetrics();
+        canvas.drawText(followLabel, cx, followRect.centerY() - (metrics.ascent + metrics.descent) / 2f, followPaint);
     }
     
     private void init(Context context, @Nullable AttributeSet attrs) {
@@ -2059,7 +2147,7 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
             // Snap back from overscroll if needed
             snapBackFromOverscroll();
             
-            if (isUserScrolling) {
+            if (isUserScrolling && !held) {
                 // Resume auto-scrolling after delay
                 postDelayed(autoScrollRunnable, AUTO_SCROLL_DELAY);
             }
@@ -2407,6 +2495,7 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
         this.scrollY = 0f;
         this.targetScrollY = 0f;
         this.isUserScrolling = false;
+        this.held = false;
         this.durationMs = 0L;
         this.normalLayoutCache.clear();
         this.blurMaskFilters.clear();
@@ -2462,7 +2551,10 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
     }
     
     private void updateColorsFromTheme(Theme theme) {
-        if (isAlbumArtBackground) {
+        if (ShiroikumaPreferences.INSTANCE.isEnabled()) {
+            // Fork: the lines in the theme's own roles, on every ground.
+            setNormalTextColor(ShiroikumaPreferences.INSTANCE.getEffectiveColor(ShiroikumaPreferences.LYRICS_OTHER));
+        } else if (isAlbumArtBackground) {
             setNormalTextColor(Color.LTGRAY);
         } else {
             setNormalTextColor(theme.getTextViewTheme().getTertiaryTextColor());
@@ -2476,7 +2568,9 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
     }
     
     private void updateColorsFromAccent(Accent accent) {
-        if (isAlbumArtBackground) {
+        if (ShiroikumaPreferences.INSTANCE.isEnabled()) {
+            setCurrentTextColor(ShiroikumaPreferences.INSTANCE.getEffectiveColor(ShiroikumaPreferences.LYRICS_CURRENT));
+        } else if (isAlbumArtBackground) {
             setCurrentTextColor(Color.WHITE);
         } else {
             setCurrentTextColor(accent.getPrimaryAccentColor());
@@ -2539,8 +2633,8 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
         public boolean onDown(@NonNull MotionEvent e) {
             removeCallbacks(autoScrollRunnable);
             
-            // Reset user scrolling flag
-            isUserScrolling = false;
+            // Reset user scrolling flag (fork: held lyrics stay with the finger's last place)
+            isUserScrolling = held;
             
             // Immediately cancel all animations
             if (scrollSpringAnimation != null && scrollSpringAnimation.isRunning()) {
@@ -2562,6 +2656,7 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
         @Override
         public boolean onScroll(MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
             isUserScrolling = true;
+            held = true;
             
             // Cancel any ongoing fling animations
             if (flingAnimation != null && flingAnimation.isRunning()) {
@@ -2706,6 +2801,17 @@ public class FelicityLrcView extends View implements ThemeChangedListener {
         
         @Override
         public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {
+            // Fork: the pill ends the hold; a first tap starts it; a tap on a line while
+            // held seeks there and follows again (plain-text lyrics only follow again).
+            if (held && followRect.contains(e.getX(), e.getY())) {
+                follow();
+                return true;
+            }
+            if (!held) {
+                hold();
+                return true;
+            }
+            follow();
             // Plain-text lyrics are not seekable — ignore taps entirely.
             if (isStaticMode()) {
                 return true;

@@ -1,6 +1,7 @@
 package app.simple.felicity.engine.managers
 
 import app.simple.felicity.engine.processors.NativeDspAudioProcessor
+import app.simple.felicity.preferences.ShiroikumaPreferences
 import app.simple.felicity.preferences.EqualizerPreferences
 import app.simple.felicity.shared.models.ParsedBand
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,6 +136,7 @@ object EqualizerManager {
         nativeDspProcessor.eqEnabled = EqualizerPreferences.isEqEnabled()
         val savedPreamp = EqualizerPreferences.getPreampDb()
         nativeDspProcessor.setPreamp(savedPreamp)
+        nativeDspProcessor.setBoost(ShiroikumaPreferences.getVolumeBoost())
         _bandGainsFlow.value = savedGains
         _preampFlow.value = savedPreamp
         _eqEnabledFlow.value = nativeDspProcessor.eqEnabled
@@ -279,6 +281,11 @@ object EqualizerManager {
     fun applyPreampFromPreference() {
         val db = EqualizerPreferences.getPreampDb()
         setPreamp(db, persist = false)
+    }
+
+    /** Fork (白い熊 音楽): applies the stored volume boost (1.0 = 100 %) to the processor. */
+    fun applyBoostFromPreference() {
+        processor?.setBoost(ShiroikumaPreferences.getVolumeBoost())
     }
 
     /** Returns the current pre-amplifier gain in dB from [preampFlow]. */

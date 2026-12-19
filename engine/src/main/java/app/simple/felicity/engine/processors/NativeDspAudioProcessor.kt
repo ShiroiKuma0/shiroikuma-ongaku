@@ -67,6 +67,42 @@ class NativeDspAudioProcessor(
     private var preampLinearGain: Float = 1f
 
     /**
+     * Fork (白い熊 音楽): the volume boost above 100 % — a linear gain of 1.0 and more, applied
+     * after the DSP chain as the last stage, followed by a soft limiter so that peaks are
+     * rounded off instead of cut. 1.0 = no boost, and then this stage costs nothing.
+     */
+    @Volatile
+    private var boostLinearGain: Float = 1f
+
+    /** Fork: sets the engine's own gain; linear, 1.0 = 100 %, below it the fine volume step. */
+    fun setBoost(gain: Float) {
+        boostLinearGain = gain.coerceIn(0.02f, 4f)
+    }
+
+    /**
+     * Fork: the boost stage. Samples below the knee pass with the plain gain; above it they
+     * approach full scale along a tanh curve, which never reaches it.
+     */
+    private fun applyBoost(samples: FloatArray, length: Int) {
+        val gain = boostLinearGain
+        if (gain == 1f) return
+        if (gain < 1f) {
+            for (i in 0 until length) samples[i] *= gain
+            return
+        }
+        val knee = BOOST_KNEE
+        val room = 1f - knee
+        for (i in 0 until length) {
+            val x = samples[i] * gain
+            val a = if (x < 0f) -x else x
+            samples[i] = if (a <= knee) x else {
+                val y = knee + room * kotlin.math.tanh((a - knee) / room)
+                if (x < 0f) -y else y
+            }
+        }
+    }
+
+    /**
      * When set to `true`, [queueInput] becomes a transparent passthrough — the buffer is
      * returned from [getOutput] unchanged and no DSP is applied. This lets [FelicityAudioSink]
      * own the DSP execution when USB or AAudio is the active output, while still keeping this
@@ -340,6 +376,7 @@ class NativeDspAudioProcessor(
          * intermediate SIMD vectors are 32-bit throughout (see [dsp-engine.cpp]).
          */
         dsp.processAudio(workBuf)
+        applyBoost(workBuf, numSamples)
 
         /**
          * Output stage: float32 values in [workBuf] are scaled and packed back into the
@@ -456,6 +493,7 @@ class NativeDspAudioProcessor(
                 for (i in 0 until length) samples[i] *= preamp
             }
             dsp.processAudio(samples)
+            applyBoost(samples, length)
         } else {
             // Work on a correctly-sized copy so the native engine only sees valid frames,
             // then write the processed values back so the caller's push uses correct data.
@@ -464,6 +502,7 @@ class NativeDspAudioProcessor(
                 for (i in 0 until length) slice[i] *= preamp
             }
             dsp.processAudio(slice)
+            applyBoost(slice, length)
             slice.copyInto(samples, endIndex = length)
         }
     }
@@ -690,6 +729,9 @@ class NativeDspAudioProcessor(
     companion object {
         /** Number of ISO 10-band EQ bands managed by this processor. */
         const val BAND_COUNT = 10
+
+        /** Fork: where the boost stage's limiter starts to round the peaks off. */
+        private const val BOOST_KNEE = 0.8f
     }
 }
 
