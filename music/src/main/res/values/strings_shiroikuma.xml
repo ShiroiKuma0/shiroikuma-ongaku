@@ -357,4 +357,9 @@
     <string name="sk_lyrics_never_short">No lyrics</string>
     <string name="sk_lyrics_never_off">Mark this song as having no lyrics</string>
     <string name="sk_lyrics_never_on">Marked as having no lyrics — tap to take the mark off</string>
+    <string name="sk_lyrics_never_menu_on">Take off the “no lyrics” mark</string>
+    <string name="sk_lyrics_never_marked">Marked as having no lyrics. It will not be looked for.</string>
+    <string name="sk_lyrics_never_unmarked">The “no lyrics” mark is off.</string>
+    <string name="sk_lyrics_untimed_note">Not timed</string>
+    <string name="sk_lyrics_untimed_long">Not timed · %1$d lines — it will not follow the song</string>
 </resources>
