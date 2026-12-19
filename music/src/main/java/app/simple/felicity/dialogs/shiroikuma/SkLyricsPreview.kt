@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import app.simple.felicity.R
 import app.simple.felicity.decorations.lrc.model.LrcData
 import app.simple.felicity.decorations.lrc.parser.LrcParser
+import app.simple.felicity.decorations.lrc.parser.TxtParser
 import app.simple.felicity.decorations.lrc.view.FelicityLrcView
 import app.simple.felicity.decorations.typeface.TypeFaceTextView
 import app.simple.felicity.engine.managers.MediaPlaybackManager
@@ -41,6 +42,12 @@ object SkLyricsPreview {
 
     private fun parse(text: String?): LrcData? = try {
         if (text.isNullOrBlank()) null else LrcParser().parse(text).takeIf { !it.isEmpty }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun parsePlain(text: String?): LrcData? = try {
+        if (text.isNullOrBlank()) null else TxtParser().parse(text).takeIf { !it.isEmpty }
     } catch (_: Exception) {
         null
     }
@@ -167,7 +174,9 @@ object SkLyricsPreview {
 
         fun bind() {
             val version = versions[index]
-            val data = parse(version.syncedLyrics)
+            val untimed = version.syncedLyrics.isNullOrBlank()
+            val text = if (untimed) version.plainLyrics else version.syncedLyrics
+            val data = if (untimed) parsePlain(text) else parse(text)
             place.text = "${index + 1} / ${versions.size}"
             val color = sourceColor(version.sourceName)
             source.text = version.sourceName
@@ -176,9 +185,13 @@ object SkLyricsPreview {
             title.text = version.trackName
             artist.text = listOfNotNull(version.artistName.takeIf { it.isNotBlank() },
                                         version.albumName?.takeIf { it.isNotBlank() }).joinToString(" · ")
-            val same = onFile != null && onFile?.trim() == version.syncedLyrics?.trim()
+            val same = onFile != null && !untimed && onFile?.trim() == version.syncedLyrics?.trim()
             fileValue.text = if (same) context.getString(R.string.sk_lyrics_same) else describe(onFile, parse(onFile))
-            versionValue.text = describe(version.syncedLyrics, data)
+            // A version without times is the lesser one: its line says so, in the warning orange.
+            versionValue.text = if (untimed) context.getString(R.string.sk_lyrics_untimed_long, data?.entries?.size ?: 0)
+                                else describe(text, data)
+            versionValue.setTextColor(if (untimed) SkScreen.role(ShiroikumaPreferences.MENU_ICON_SHARE)
+                                      else SkDialogChrome.textColor())
             val song = MediaPlaybackManager.getDuration()
             val apart = (version.duration - song / 1000.0).roundToInt()
             lengthValue.text = DateUtils.formatElapsedTime(version.duration.toLong()) +

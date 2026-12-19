@@ -387,6 +387,21 @@
                     app:drawableTintStyle="regular"
                     app:textColorStyle="primary" />
 
+                <!-- Fork: the mark "this song has no lyrics"; a marked song is never asked for. -->
+                <app.simple.felicity.decorations.ripple.DynamicRippleTextView
+                    android:id="@+id/never_look_up"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:padding="@dimen/padding_10"
+                    android:text="@string/sk_lyrics_never_off"
+                    android:textSize="@dimen/text_size_14"
+                    android:drawablePadding="@dimen/padding_10"
+                    app:appFontStyle="bold"
+                    app:drawableStartCompat="@drawable/ic_cross_16dp"
+                    app:drawableTintStyle="regular"
+                    app:textColorStyle="primary" />
+
                 <app.simple.felicity.decorations.theme.ThemeDivider
                     android:layout_width="match_parent"
                     android:layout_height="1px"

@@ -153,13 +153,16 @@ class LyricsSearchViewModel @Inject constructor(
             val result = lrcRepository.searchAllSources(
                     trackName, artistName, targetDuration,
                     netEase = ShiroikumaPreferences.isLyricsNetEaseEnabled(),
-                    kugou = ShiroikumaPreferences.isLyricsKugouEnabled())
+                    kugou = ShiroikumaPreferences.isLyricsKugouEnabled(),
+                    includePlain = true)
 
             result.onSuccess { results ->
                 val durationSec = targetDuration / 1000.0
-                val sortedResults = results.sortedBy {
-                    abs(it.duration - durationSec)
-                }
+                // Fork: the timed versions first, each group by how near its length is; the
+                // versions without times are the lesser ones and stand after them.
+                val sortedResults = results.sortedWith(
+                        compareBy<LrcLibResponse> { it.syncedLyrics.isNullOrBlank() }
+                            .thenBy { abs(it.duration - durationSec) })
 
                 searchResults.postValue(sortedResults)
 
@@ -203,7 +206,23 @@ class LyricsSearchViewModel @Inject constructor(
 
         val syncedLyrics = lrcResponse.syncedLyrics
         if (syncedLyrics.isNullOrBlank()) {
-            warning.postValue(getString(R.string.no_lyrics_found))
+            // Fork: a version without times is saved as the song's plain text.
+            val plainLyrics = lrcResponse.plainLyrics
+            if (plainLyrics.isNullOrBlank()) {
+                warning.postValue(getString(R.string.no_lyrics_found))
+                return
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                isLoading.postValue(true)
+                lrcRepository.savePlainKeepingOld(plainLyrics, audio.uri).onSuccess {
+                    lyricsManager.reloadLrcData()
+                    lrcSaved.postValue(true)
+                }.onFailure { exception ->
+                    Log.e(TAG, "Failed to save plain lyrics", exception)
+                    warning.postValue(exception.toLyricsErrorCode())
+                }
+                isLoading.postValue(false)
+            }
             return
         }
 

@@ -345,4 +345,9 @@
     <string name="sk_lyrics_never_short">歌詞なし</string>
     <string name="sk_lyrics_never_off">この曲に「歌詞なし」の印を付ける</string>
     <string name="sk_lyrics_never_on">「歌詞なし」の印付き — タップで外す</string>
+    <string name="sk_lyrics_never_menu_on">「歌詞なし」の印を外す</string>
+    <string name="sk_lyrics_never_marked">「歌詞なし」の印を付けました。今後は探しません。</string>
+    <string name="sk_lyrics_never_unmarked">「歌詞なし」の印を外しました。</string>
+    <string name="sk_lyrics_untimed_note">同期なし</string>
+    <string name="sk_lyrics_untimed_long">同期なし · %1$d 行 — 曲に合わせて進みません</string>
 </resources>

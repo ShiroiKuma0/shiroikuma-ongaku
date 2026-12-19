@@ -38,6 +38,8 @@ import app.simple.felicity.databinding.DialogEditPlaylistBinding
 import app.simple.felicity.databinding.DialogPlaylistMenuBinding
 import app.simple.felicity.databinding.DialogQueueReplaceConfirmationBinding
 import app.simple.felicity.databinding.DialogSongMenuBinding
+import app.simple.felicity.utils.SkFlash
+import app.simple.felicity.preferences.ShiroikumaPreferences
 import app.simple.felicity.databinding.DialogSureBinding
 import app.simple.felicity.decorations.highlight.HighlightTextView
 import app.simple.felicity.decorations.popups.SimpleDialog
@@ -631,6 +633,13 @@ open class MediaFragment : KeyboardScopedFragment(), MiniPlayerPolicy {
                             null, null, null)
                 }
 
+                // Fork: the "no lyrics" mark says which way the row goes.
+                if (ShiroikumaPreferences.isLyricsNever(
+                            ShiroikumaPreferences.lyricsKey(audio.artist, audio.title ?: audio.name, audio.duration))) {
+                    binding.neverLookUp.text = getString(R.string.sk_lyrics_never_menu_on)
+                    binding.neverLookUp.setStartDrawable(R.drawable.ic_check_16dp)
+                }
+
                 // --------------- Favorites icon logic ---------------
                 if (UserInterfacePreferences.isLikeIconInsteadOfThumb()) {
                     if (audio.isFavorite) {
@@ -789,6 +798,16 @@ open class MediaFragment : KeyboardScopedFragment(), MiniPlayerPolicy {
                                 ?: audio.artist.orEmpty())
                     sheet.targetSongs = listOf(audio)
                     sheet.show(childFragmentManager, SkAlbumArtSearch.TAG)
+                    dismiss()
+                }
+
+                // Fork: mark the song as having no lyrics, or take the mark off. A marked song is
+                // never asked for — not by the library's run and not by the player.
+                binding.neverLookUp.setOnClickListener {
+                    val key = ShiroikumaPreferences.lyricsKey(audio.artist, audio.title ?: audio.name, audio.duration)
+                    val mark = !ShiroikumaPreferences.isLyricsNever(key)
+                    ShiroikumaPreferences.setLyricsNever(key, mark)
+                    SkFlash.show(requireContext(), if (mark) R.string.sk_lyrics_never_marked else R.string.sk_lyrics_never_unmarked)
                     dismiss()
                 }
 

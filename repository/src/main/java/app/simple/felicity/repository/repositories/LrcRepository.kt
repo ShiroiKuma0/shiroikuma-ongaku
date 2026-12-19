@@ -512,6 +512,19 @@ class LrcRepository @Inject constructor(
     }
 
     /**
+     * Saves [text] — lyrics without times — as the song's lyrics. A timed file the song had
+     * would be read before it, so it is taken away, and kept beside the song as ".lrc.bak".
+     */
+    suspend fun savePlainKeepingOld(text: String, audioUri: String): Result<Uri> {
+        return withContext(Dispatchers.IO) {
+            val old = readSibling(audioUri, "lrc")
+            if (old != null) writeSibling(audioUri, BACKUP_EXTENSION, old)
+            deleteLrcFile(audioUri)
+            saveTxtToFile(text, audioUri)
+        }
+    }
+
+    /**
      * Fetch specific lyrics by LrcLib ID.
      *
      * @param lrcId The ID of the lyrics entry on LrcLib.

@@ -1,5 +1,6 @@
 package app.simple.felicity.adapters.ui.lists
 
+import app.simple.felicity.preferences.ShiroikumaPreferences
 import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
@@ -117,9 +118,26 @@ class AdapterLrcSearch(
             // Fork: the source, and how far this version's length is from the song's.
             val apart = (response.duration - targetDuration / 1000.0).roundToInt()
             val length = if (targetDuration > 0L && apart != 0) "$duration (${if (apart > 0) "+" else "−"}${abs(apart)} s)" else duration
-            binding.albumDuration.text = listOfNotNull(album, length, response.sourceName).joinToString(" · ")
+            // Fork: a version without times is the lesser one — it cannot follow the song. It
+            // says so first on its line, in the warning orange, and its row is dimmed.
+            val untimed = response.syncedLyrics.isNullOrBlank()
+            val line = listOfNotNull(album, length, response.sourceName).joinToString(" · ")
+            binding.albumDuration.text = if (untimed) {
+                val note = binding.root.context.getString(R.string.sk_lyrics_untimed_note)
+                android.text.SpannableString("$note · $line").apply {
+                    setSpan(android.text.style.ForegroundColorSpan(
+                            ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.MENU_ICON_SHARE)),
+                            0, note.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                            0, note.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            } else line
+            val strength = if (untimed) 0.55F else 1F
+            binding.trackName.alpha = strength
+            binding.artistName.alpha = strength
+            binding.lyricsPreview.alpha = strength
 
-            val isBestMatch = abs(response.duration - (targetDuration / 1000.0)) <= 5.0
+            val isBestMatch = !untimed && abs(response.duration - (targetDuration / 1000.0)) <= 5.0
 
             if (isBestMatch) {
                 binding.trackName.setEndDrawable(R.drawable.ic_star_16dp)

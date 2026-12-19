@@ -2,6 +2,13 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
+## Unreleased
+
+### 白い熊 音楽
+
+- **The song's menu has the “no lyrics” mark**: “Mark this song as having no lyrics”, or “Take off the ‘no lyrics’ mark” on a marked song.
+- **The versions page lists the versions without times too**, as the lesser ones: after the timed versions, dimmed, with “Not timed” first on their line in orange and without the star. The page where a version is tried says that it will not follow the song. Chosen, such a version is saved as the song's “`.txt`”; a timed file the song had is kept as “`.lrc.bak`”.
+
 ## 0.0.36_alpha+017 — 2026-12-19
 
 Built in thirteen steps, `0.0.36_alpha+005` to `+017`; this is where they arrived.
