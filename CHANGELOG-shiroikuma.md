@@ -2,14 +2,13 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
-## Unreleased
+## 0.0.37_alpha+000 — 2026-12-19
 
 ### 白い熊 音楽
 
 - **The song's menu has the “no lyrics” mark**: “Mark this song as having no lyrics”, or “Take off the ‘no lyrics’ mark” on a marked song.
 - **The versions page lists the versions without times too**, as the lesser ones: after the timed versions, dimmed, with “Not timed” first on their line in orange and without the star. The page where a version is tried says that it will not follow the song. Chosen, such a version is saved as the song's “`.txt`”; a timed file the song had is kept as “`.lrc.bak`”.
-
-- Rebased onto upstream's release tag `0.0.37_alpha`, 85 upstream commits on from `0.0.36_alpha`; the build counter starts again at `+000`. The Japanese translation has the five new strings and drops the five upstream removed.
+- Rebased onto upstream's release tag `0.0.37_alpha`, 85 upstream commits on from `0.0.36_alpha`; the build counter starts again at `+000`. The Japanese translation has the five new strings and drops the five upstream removed. Our volume swipe and boost stay in front of upstream's volume dialog, the playing queue has our favourite mark beside upstream's drag lock, and the black-yellow visualizer bars are kept beside upstream's new Tracers style.
 
 ### Upstream Felicity 0.0.37_alpha
 
