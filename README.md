@@ -10,7 +10,7 @@ A fork of [Felicity Music Player](https://github.com/Hamza417/Felicity) with **m
 
 Installs **side-by-side** with Felicity (app id `shiroikuma.ongaku`).
 
-**📥 Latest release: [`0.0.36_alpha+004`](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases)
+**📥 Latest release: [`0.0.36_alpha+017`](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-ongaku/releases)
 
 </div>
 
@@ -45,6 +45,15 @@ Every log behind its own switch, all off by default, written as plain text into 
 
 ## 🤖 Automation surface
 Play/pause and track-change broadcasts (with title, artist, favorite state, and a human-readable path), plus an intent endpoint for external automation (token optional, and ignored when not asked for): toggle favorite, delete the current track, transport controls, and play-playlist-by-name — optionally starting at a named track — all cold-start-safe.
+
+## 🔊 Volume swipe — and past 100 %
+A finger moving up or down in the right fifth of the player sets the volume: 1 % at a time when it moves slowly, the whole scale in one short stroke when it moves fast, the value alone in the middle of the screen. Past the system's highest step it goes on into a boost of the audio engine — up to 200 %, with a soft limiter that rounds peaks off instead of cutting them.
+
+## 🎤 Lyrics — from three sources, for the whole library
+LRCLIB, NetEase and Kugou are asked together. A version is tried on a full-screen page against the playing song — previous, next, what is on file, the song's own controls — before it is saved, and the file it replaces is kept. One run fetches lyrics for every song without them, on a page of its own with a ring, counts, the song in hand and the time left, and a notification that keeps it going in the background; it falls back to untimed text, leaves a song nothing was found for alone for 30 days, and never asks for a song marked as having no lyrics. On screen the lyrics are black-yellow, stand close together, hold still when touched, and the cover shows behind them unblurred.
+
+## 🔎 Search with chips
+The count, a clearing cross and the menu sit inside the search field; under it the kinds of result are chips with their counts, what is on shows as tokens, and a fold-under holds “Show” and “Sort by”. Chips are carried to reorder them and pinned into the row.
 
 ## 🎵 Player & library
 Opening the app while music plays lands on the playing view, not the library — the launcher icon and an automation shortcut that starts a song both go straight there, and one press of back returns to browsing. Shuffle genuinely draws from the whole library: upstream deals songs into artist buckets and always concatenates those buckets in the same order, so the first stretch of every shuffle comes from the same handful of prolific artists — this fork replaces it with a uniform Fisher–Yates shuffle plus a bounded repair pass that still keeps two songs by the same artist from landing back to back. Manual drag-reorder of playlist songs (right-edge drag handle, persisted order that playback honors), keep-screen-on while playing (settable, on by default), black-yellow traced placeholder art, bordered chips and miniplayer, and the trial timer removed — permanent full version.
