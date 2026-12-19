@@ -115,6 +115,45 @@ object ShiroikumaPreferences {
 
     // Player slots
     const val VISUALIZER = "sk_visualizer"
+    const val LYRICS_CURRENT = "sk_lyrics_current"
+    const val LYRICS_OTHER = "sk_lyrics_other"
+    const val VOLUME_LEVEL = "sk_volume_level"
+    const val VOLUME_BOOSTED = "sk_volume_boosted"
+
+    // The volume swipe at the right edge of the player, and the boost above 100 %
+    const val VOLUME_SWIPE = "sk_volume_swipe"
+    const val VOLUME_BOOST = "sk_volume_boost"
+    const val VOLUME_BOOST_MAX = "sk_volume_boost_max"
+    const val DEFAULT_VOLUME_BOOST_MAX = 200
+    const val MIN_VOLUME_BOOST_MAX = 100
+    const val MAX_VOLUME_BOOST_MAX = 200
+    const val MIN_VOLUME_GAIN = 0.02F
+
+    // Filter roles — the chips, tokens and the fold button of a narrowed list.
+    const val FILTER_KIND = "sk_filter_kind"
+    const val FILTER_BASE = "sk_filter_base"
+    const val FILTER_BADGE = "sk_filter_badge"
+    const val FILTER_FRAME_ON = "sk_filter_frame_on"
+    const val FILTER_FRAME_OFF = "sk_filter_frame_off"
+    const val FILTER_GLOW = "sk_filter_glow"
+    const val DEFAULT_FILTER_FRAME_ON = 3F
+    const val DEFAULT_FILTER_FRAME_OFF = 1.25F
+    const val DEFAULT_FILTER_GLOW = 6F
+    const val FILTER_BADGE_SIZE = "sk_filter_badge_size"
+    const val DEFAULT_FILTER_BADGE_SIZE = 15F
+    const val MIN_FILTER_BADGE_SIZE = 10F
+    const val MAX_FILTER_BADGE_SIZE = 24F
+    const val MAX_FILTER_FRAME = 5F
+    const val MAX_FILTER_GLOW = 12F
+    private const val FILTER_ORDER_PREFIX = "sk_filter_order_"
+    private const val FILTER_PINS_PREFIX = "sk_filter_pins_"
+
+    /** Further sources of timed lyrics, asked beside LRCLIB. */
+    const val LYRICS_NETEASE = "sk_lyrics_source_netease"
+    const val LYRICS_KUGOU = "sk_lyrics_source_kugou"
+    const val LYRICS_NEVER = "sk_lyrics_never"
+    const val LYRICS_NOT_FOUND = "sk_lyrics_not_found"
+    const val LYRICS_NOT_FOUND_DAYS = 30L
 
     // UI page arrangement: section order and which sections are open. Plain sk_ keys, so they
     // travel in the UI export with the colours.
@@ -157,6 +196,8 @@ object ShiroikumaPreferences {
             TEXT_HEADER, TEXT_PRIMARY, TEXT_SECONDARY, TEXT_TERTIARY, TEXT_QUATERNARY,
             ICON_REGULAR, ICON_SECONDARY, ICON_DISABLED,
             ACCENT_PRIMARY, ACCENT_SECONDARY, SWITCH_OFF, SWITCH_OFF_DIM, VISUALIZER,
+            LYRICS_CURRENT, LYRICS_OTHER, VOLUME_LEVEL, VOLUME_BOOSTED,
+            FILTER_KIND, FILTER_BASE, FILTER_BADGE,
             SETTINGS_NOTE,
             BUTTON_TEXT, BUTTON_FRAME, BUTTON_GROUND, BUTTON_DELETE,
             DIALOG_GROUND, DIALOG_FRAME, DIALOG_TITLE, DIALOG_TEXT, DIALOG_NOTE,
@@ -273,6 +314,14 @@ object ShiroikumaPreferences {
             // 0.55 of the way from the background to the text: #8C8C00 on black-yellow.
             SWITCH_OFF_DIM -> ColorUtils.blendARGB(background, text, 0.55F)
             VISUALIZER -> PALETTE_BLUE
+            LYRICS_CURRENT -> accent
+            // The lines that are not sung now: the dim yellow of a switch that is off.
+            LYRICS_OTHER -> getEffectiveColor(SWITCH_OFF_DIM)
+            VOLUME_LEVEL -> accent
+            VOLUME_BOOSTED -> PALETTE_ORANGE
+            FILTER_KIND -> getEffectiveColor(SECTION_REACH)
+            FILTER_BASE -> accent
+            FILTER_BADGE -> accent
             BUTTON_TEXT, BUTTON_FRAME -> accent
             BUTTON_GROUND -> background
             BUTTON_DELETE -> PALETTE_RED
@@ -315,6 +364,172 @@ object ShiroikumaPreferences {
     }
 
     // ---------------------------------------------------------------------------------------------------------- //
+
+    /** Whether a vertical swipe at the right edge of the player changes the volume. */
+    fun isVolumeSwipeEnabled(): Boolean {
+        return getSharedPreferences().getBoolean(VOLUME_SWIPE, true)
+    }
+
+    fun setVolumeSwipeEnabled(enabled: Boolean) {
+        getSharedPreferences().edit { putBoolean(VOLUME_SWIPE, enabled) }
+    }
+
+    /** The highest volume the swipe reaches, in per cent; 100 switches the boost off. */
+    fun getVolumeBoostMax(): Int {
+        return getSharedPreferences().getInt(VOLUME_BOOST_MAX, DEFAULT_VOLUME_BOOST_MAX)
+            .coerceIn(MIN_VOLUME_BOOST_MAX, MAX_VOLUME_BOOST_MAX)
+    }
+
+    fun setVolumeBoostMax(percent: Int) {
+        val max = percent.coerceIn(MIN_VOLUME_BOOST_MAX, MAX_VOLUME_BOOST_MAX)
+        getSharedPreferences().edit { putInt(VOLUME_BOOST_MAX, max) }
+        if (getVolumeBoost() > max / 100F) setVolumeBoost(max / 100F)
+    }
+
+    /**
+     * The engine's own gain, linear: above 1.0 it is the boost (never above the stored ceiling),
+     * below 1.0 it is the fine step between two steps of the system volume, so that the swipe
+     * can move by 1 %.
+     */
+    fun getVolumeBoost(): Float {
+        return getSharedPreferences().getFloat(VOLUME_BOOST, 1F)
+            .coerceIn(MIN_VOLUME_GAIN, getVolumeBoostMax() / 100F)
+    }
+
+    fun setVolumeBoost(gain: Float) {
+        getSharedPreferences().edit {
+            putFloat(VOLUME_BOOST, gain.coerceIn(MIN_VOLUME_GAIN, getVolumeBoostMax() / 100F))
+        }
+    }
+
+    fun isLyricsNetEaseEnabled(): Boolean = getSharedPreferences().getBoolean(LYRICS_NETEASE, true)
+
+    fun setLyricsNetEaseEnabled(enabled: Boolean) {
+        getSharedPreferences().edit { putBoolean(LYRICS_NETEASE, enabled) }
+    }
+
+    // ---- Songs the lyrics download leaves alone ----
+    // Both lists are plain strings under sk_ keys, so they travel in the UI export. A song is
+    // named by artist, title and length, not by its path, so that a list is still good on
+    // another device or after the files have moved.
+
+    /** The name a song has in the two lists below. */
+    fun lyricsKey(artist: String?, title: String?, durationMs: Long): String =
+        listOf(artist.orEmpty(), title.orEmpty()).joinToString("|") {
+            it.trim().lowercase().replace(Regex("[|\\t\\n\\r]"), " ")
+        } + "|" + (durationMs / 1000L)
+
+    /** The songs marked as having no lyrics: never asked for, by the run or by the player. */
+    fun lyricsNever(): Set<String> =
+        getSharedPreferences().getString(LYRICS_NEVER, "").orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
+
+    fun isLyricsNever(key: String): Boolean = key in lyricsNever()
+
+    fun setLyricsNever(key: String, never: Boolean) {
+        val all = lyricsNever().toMutableSet()
+        if (never) all.add(key) else all.remove(key)
+        getSharedPreferences().edit { putString(LYRICS_NEVER, all.joinToString("\n")) }
+    }
+
+    private fun lyricsNotFoundAll(): Map<String, Long> =
+        getSharedPreferences().getString(LYRICS_NOT_FOUND, "").orEmpty().split('\n').mapNotNull { line ->
+            val at = line.indexOf('\t')
+            val day = if (at > 0) line.substring(0, at).toLongOrNull() else null
+            if (day == null) null else line.substring(at + 1) to day
+        }.toMap()
+
+    private fun today(): Long = System.currentTimeMillis() / 86_400_000L
+
+    /** The songs no source had lyrics for within the last [LYRICS_NOT_FOUND_DAYS] days. */
+    fun lyricsNotFoundRecently(): Set<String> {
+        val from = today() - LYRICS_NOT_FOUND_DAYS
+        return lyricsNotFoundAll().filterValues { it >= from }.keys
+    }
+
+    /** Remembers that nothing was found for the song today; older entries are dropped on the way. */
+    fun markLyricsNotFound(key: String) {
+        val from = today() - LYRICS_NOT_FOUND_DAYS
+        val all = lyricsNotFoundAll().filterValues { it >= from }.toMutableMap()
+        all[key] = today()
+        getSharedPreferences().edit { putString(LYRICS_NOT_FOUND, all.entries.joinToString("\n") { "${it.value}\t${it.key}" }) }
+    }
+
+    fun clearLyricsNotFound() {
+        getSharedPreferences().edit { remove(LYRICS_NOT_FOUND) }
+    }
+
+    fun isLyricsKugouEnabled(): Boolean = getSharedPreferences().getBoolean(LYRICS_KUGOU, true)
+
+    fun setLyricsKugouEnabled(enabled: Boolean) {
+        getSharedPreferences().edit { putBoolean(LYRICS_KUGOU, enabled) }
+    }
+
+    fun getFilterFrameOn(): Float =
+        getSharedPreferences().getFloat(FILTER_FRAME_ON, DEFAULT_FILTER_FRAME_ON).coerceIn(1F, MAX_FILTER_FRAME)
+
+    fun setFilterFrameOn(dp: Float) {
+        getSharedPreferences().edit { putFloat(FILTER_FRAME_ON, dp.coerceIn(1F, MAX_FILTER_FRAME)) }
+    }
+
+    fun getFilterFrameOff(): Float =
+        getSharedPreferences().getFloat(FILTER_FRAME_OFF, DEFAULT_FILTER_FRAME_OFF).coerceIn(0.5F, MAX_FILTER_FRAME)
+
+    fun setFilterFrameOff(dp: Float) {
+        getSharedPreferences().edit { putFloat(FILTER_FRAME_OFF, dp.coerceIn(0.5F, MAX_FILTER_FRAME)) }
+    }
+
+    fun getFilterGlow(): Float =
+        getSharedPreferences().getFloat(FILTER_GLOW, DEFAULT_FILTER_GLOW).coerceIn(0F, MAX_FILTER_GLOW)
+
+    fun setFilterGlow(dp: Float) {
+        getSharedPreferences().edit { putFloat(FILTER_GLOW, dp.coerceIn(0F, MAX_FILTER_GLOW)) }
+    }
+
+    /** The badge of the fold button, across, in dp. */
+    fun getFilterBadgeSize(): Float =
+        getSharedPreferences().getFloat(FILTER_BADGE_SIZE, DEFAULT_FILTER_BADGE_SIZE)
+            .coerceIn(MIN_FILTER_BADGE_SIZE, MAX_FILTER_BADGE_SIZE)
+
+    fun setFilterBadgeSize(dp: Float) {
+        getSharedPreferences().edit { putFloat(FILTER_BADGE_SIZE, dp.coerceIn(MIN_FILTER_BADGE_SIZE, MAX_FILTER_BADGE_SIZE)) }
+    }
+
+    /** The order 白い熊 dragged the chips of [group] on [screen] into; empty = the default order. */
+    fun getFilterOrder(screen: String, group: String): List<String> =
+        getSharedPreferences().getString("$FILTER_ORDER_PREFIX${screen}_$group", null)
+            ?.split(',')?.filter { it.isNotEmpty() } ?: emptyList()
+
+    fun setFilterOrder(screen: String, group: String, order: List<String>) {
+        getSharedPreferences().edit { putString("$FILTER_ORDER_PREFIX${screen}_$group", order.joinToString(",")) }
+    }
+
+    /** The filters pinned up into the row of [screen], in their order; null = the default pins. */
+    fun getFilterPins(screen: String): List<String>? =
+        getSharedPreferences().getString("$FILTER_PINS_PREFIX$screen", null)?.split(',')?.filter { it.isNotEmpty() }
+
+    fun setFilterPins(screen: String, pins: List<String>) {
+        getSharedPreferences().edit { putString("$FILTER_PINS_PREFIX$screen", pins.joinToString(",")) }
+    }
+
+    /** Every screen's chip order and pins go back to the default. */
+    fun resetFilterOrder() {
+        val prefs = getSharedPreferences()
+        val keys = prefs.all.keys.filter { it.startsWith(FILTER_ORDER_PREFIX) || it.startsWith(FILTER_PINS_PREFIX) }
+        prefs.edit { keys.forEach { remove(it) } }
+    }
+
+    /** The filter fold-under of [screen]: open or folded, and one line per group or every chip in view. */
+    fun isFilterFoldOpen(screen: String): Boolean = getSharedPreferences().getBoolean("sk_filter_open_$screen", false)
+
+    fun setFilterFoldOpen(screen: String, open: Boolean) {
+        getSharedPreferences().edit { putBoolean("sk_filter_open_$screen", open) }
+    }
+
+    fun isFilterFoldWrapped(screen: String): Boolean = getSharedPreferences().getBoolean("sk_filter_wrapped_$screen", false)
+
+    fun setFilterFoldWrapped(screen: String, wrapped: Boolean) {
+        getSharedPreferences().edit { putBoolean("sk_filter_wrapped_$screen", wrapped) }
+    }
 
     fun getBorderWidth(): Float {
         return getSharedPreferences().getFloat(BORDER_WIDTH, DEFAULT_BORDER_WIDTH)

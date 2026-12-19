@@ -17,6 +17,7 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -46,6 +47,7 @@ import app.simple.felicity.decorations.utils.PermissionUtils.isPostNotifications
 import app.simple.felicity.decorations.utils.PermissionUtils.isReadMediaAudioPermissionGranted
 import app.simple.felicity.decorations.utils.PermissionUtils.isSAFAccessGranted
 import app.simple.felicity.dialogs.app.VolumeKnob
+import app.simple.felicity.shiroikuma.SkVolumeSwipe
 import app.simple.felicity.dialogs.app.VolumeKnob.Companion.showVolumeKnob
 import app.simple.felicity.dialogs.playlists.AddMultipleToPlaylistDialog.Companion.showAddMultipleToPlaylistDialog
 import app.simple.felicity.dialogs.shiroikuma.SkDirectoryGrantDialog
@@ -848,7 +850,18 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
         startActivity(intent)
     }
 
+    /** Fork (白い熊 音楽): the volume swipe at the right edge of the player takes its touches here. */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (SkVolumeSwipe.onDispatch(this, ev) { cancel -> super.dispatchTouchEvent(cancel) }) return true
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // Fork: with the boost on, a volume key first takes the boost away.
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) &&
+                SkVolumeSwipe.onVolumeKey(keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            return true
+        }
         return when (keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP -> {
                 if (UserInterfacePreferences.isVolumeControls()) {

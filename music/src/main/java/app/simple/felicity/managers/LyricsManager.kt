@@ -13,6 +13,7 @@ import app.simple.felicity.decorations.lrc.parser.WordLrcParser
 import app.simple.felicity.engine.managers.MediaPlaybackManager
 import app.simple.felicity.managers.LyricsManager.Companion.SYNC_SAVE_DEBOUNCE_MS
 import app.simple.felicity.preferences.LyricsPreferences
+import app.simple.felicity.preferences.ShiroikumaPreferences
 import app.simple.felicity.repository.constants.FileConstants.isAudiobook
 import app.simple.felicity.repository.models.Audio
 import app.simple.felicity.repository.repositories.LrcRepository
@@ -252,7 +253,11 @@ class LyricsManager @Inject constructor(
         // Step 4: Nothing local — try the internet if the user opted in.
         // Audiobooks are excluded: LrcLib would happily match a book title against a
         // song that happens to share the name and then save those lyrics as a sidecar.
-        if (LyricsPreferences.isAutoDownloadLyrics() && !song.uri.isAudiobook()) {
+        // Fork: not for a song marked as having no lyrics, nor for one nothing was found for lately.
+        val lyricsKey = ShiroikumaPreferences.lyricsKey(song.artist, song.title ?: song.name, song.duration)
+        val leftAlone = ShiroikumaPreferences.isLyricsNever(lyricsKey) ||
+                lyricsKey in ShiroikumaPreferences.lyricsNotFoundRecently()
+        if (LyricsPreferences.isAutoDownloadLyrics() && !song.uri.isAudiobook() && !leftAlone) {
             Log.d(TAG, "No local lyrics for '${song.title}', fetching online.")
 
             // post an empty data first
@@ -348,7 +353,12 @@ class LyricsManager @Inject constructor(
     ) {
         _loadingStatus.value = LyricsLoadingStatus.Searching(trackName)
 
-        val result = lrcRepository.searchLyrics(trackName, artistName)
+        // Fork: every source that is switched on; LRCLIB's answers come first in the list.
+        val result = lrcRepository.searchAllSources(
+                trackName, artistName, durationMs,
+                netEase = ShiroikumaPreferences.isLyricsNetEaseEnabled(),
+                kugou = ShiroikumaPreferences.isLyricsKugouEnabled(),
+                includePlain = true)
 
         if (!isStillRelevant(songPath)) {
             _loadingStatus.value = LyricsLoadingStatus.Idle
@@ -361,13 +371,7 @@ class LyricsManager @Inject constructor(
             val durationSec = durationMs / 1000.0
             val wiggleZone = 5.0
 
-            val matchedResult = results
-                .filter {
-                    !it.syncedLyrics.isNullOrBlank()
-                }
-                .firstOrNull {
-                    abs(it.duration - durationSec) <= wiggleZone
-                }
+            val matchedResult = LrcRepository.pickUnattended(results, trackName, durationSec, wiggleZone)
 
             val syncedLyrics = matchedResult?.syncedLyrics
 
@@ -389,8 +393,23 @@ class LyricsManager @Inject constructor(
                     emitIfStillRelevant(songPath, LrcData())
                 }
             } else {
-                Log.d(TAG, "No match found online for '$trackName'.")
-                emitIfStillRelevant(songPath, LrcData())
+                // Fork: nothing timed — text without times is taken instead, and where there is
+                // none either, the song is remembered so that it is not asked for on every play.
+                val plainText = LrcRepository.pickUnattendedPlain(results, trackName, durationSec, wiggleZone)?.plainLyrics
+                if (!plainText.isNullOrBlank()) {
+                    withContext(Dispatchers.IO) { lrcRepository.saveTxtToFile(plainText, audioPath) }
+                    val parsed = try {
+                        withContext(Dispatchers.Default) { TxtParser().parse(plainText) }
+                    } catch (e: LyricsParseException) {
+                        LrcData()
+                    }
+                    emitIfStillRelevant(songPath, parsed)
+                } else {
+                    Log.d(TAG, "No match found online for '$trackName'.")
+                    ShiroikumaPreferences.markLyricsNotFound(
+                            ShiroikumaPreferences.lyricsKey(artistName, trackName, durationMs))
+                    emitIfStillRelevant(songPath, LrcData())
+                }
             }
         }.onFailure { exception ->
             exception.printStackTrace()

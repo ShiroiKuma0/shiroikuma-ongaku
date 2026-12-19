@@ -61,9 +61,9 @@ object SkDialogChrome {
      * A pill button in the accent colour, the shape the UI page's Export/Import buttons have.
      * Pass [main] for the one thing the block is for — it gets the thick frame and bold text.
      */
-    fun pill(context: Context, label: CharSequence, main: Boolean = false, onClick: () -> Unit): Button {
+    fun pill(context: Context, label: CharSequence, main: Boolean = false, color: Int? = null, onClick: () -> Unit): Button {
         val density = context.resources.displayMetrics.density
-        val accent = accentColor()
+        val accent = color ?: accentColor()
         return Button(context, null, android.R.attr.borderlessButtonStyle).apply {
             text = label
             stylePill(this, accent, density, context, main)

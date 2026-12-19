@@ -11,6 +11,10 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import app.simple.felicity.R
+import app.simple.felicity.dialogs.shiroikuma.SkLyricsPreview
+import app.simple.felicity.engine.managers.MediaPlaybackManager
+import app.simple.felicity.preferences.ShiroikumaPreferences
+import app.simple.felicity.dialogs.shiroikuma.SkDialogChrome
 import app.simple.felicity.adapters.ui.lists.AdapterLrcSearch
 import app.simple.felicity.databinding.FragmentLyricsSearchBinding
 import app.simple.felicity.databinding.HeaderLyricsSearchBinding
@@ -78,6 +82,7 @@ class LyricsSearch : MediaFragment() {
 
         setupSearchBox()
         setupSearchButton()
+        setupNoLyricsMark()
         observeViewModel()
 
         // If we were opened from the metadata editor, pre-populate the search with
@@ -97,6 +102,36 @@ class LyricsSearch : MediaFragment() {
     override fun onDestroyView() {
         adapterLrcSearch = null
         super.onDestroyView()
+    }
+
+    /**
+     * Fork: the mark "this song has no lyrics", under the search field. A marked song is never
+     * asked for — not by the library's run and not by the player; a second tap takes the mark off.
+     */
+    private fun setupNoLyricsMark() {
+        val song = editorAudio ?: MediaPlaybackManager.getCurrentSong() ?: return
+        val key = ShiroikumaPreferences.lyricsKey(song.artist, song.title ?: song.name, song.duration)
+        val context = requireContext()
+        val rose = ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.MENU_ICON_BLOCK)
+        lateinit var mark: android.widget.Button
+        fun show() {
+            val on = ShiroikumaPreferences.isLyricsNever(key)
+            mark.setText(if (on) R.string.sk_lyrics_never_on else R.string.sk_lyrics_never_off)
+            mark.setCompoundDrawablesRelativeWithIntrinsicBounds(if (on) R.drawable.ic_check else R.drawable.ic_close, 0, 0, 0)
+        }
+        mark = SkDialogChrome.pill(context, "") {
+            ShiroikumaPreferences.setLyricsNever(key, !ShiroikumaPreferences.isLyricsNever(key))
+            show()
+        }.apply {
+            compoundDrawablePadding = SkDialogChrome.dp(context, 6)
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(rose)
+        }
+        show()
+        (headerBinding.root as? android.widget.LinearLayout)?.addView(mark, android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = SkDialogChrome.dp(context, 16)
+            bottomMargin = SkDialogChrome.dp(context, 8)
+        })
     }
 
     private fun setupSearchBox() {
@@ -214,7 +249,10 @@ class LyricsSearch : MediaFragment() {
                             )
                             goBack()
                         } else {
-                            viewModel.downloadAndSaveLrc(lrcResponse)
+                            val versions = viewModel.searchResults.value.orEmpty().ifEmpty { listOf(lrcResponse) }
+                            SkLyricsPreview.show(this, versions, versions.indexOf(lrcResponse)) {
+                                viewModel.downloadAndSaveLrc(it)
+                            }
                         }
                     }
             )

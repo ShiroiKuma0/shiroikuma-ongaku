@@ -75,6 +75,7 @@ import app.simple.felicity.preferences.AudioPreferences
 import app.simple.felicity.preferences.EqualizerPreferences
 import app.simple.felicity.preferences.MeteorPreferences
 import app.simple.felicity.preferences.PlayerPreferences
+import app.simple.felicity.preferences.ShiroikumaPreferences
 import app.simple.felicity.preferences.ShufflePreferences
 import app.simple.felicity.preferences.UserInterfacePreferences
 import app.simple.felicity.preferences.VisualizerPreferences
@@ -503,7 +504,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
 
     /**
      * Fork (音楽端灯): reconciles the system-wide overlay window with the current state —
-     * attached while (master enable AND overlay mode AND playing AND screen on AND the
+     * attached while (master enable AND overlay mode AND no listed app in front AND playing AND screen on AND the
      * SYSTEM_ALERT_WINDOW permission is granted), detached otherwise. If the permission is
      * missing the overlay is skipped silently; the settings switch handler is responsible
      * for steering 白い熊 to ACTION_MANAGE_OVERLAY_PERMISSION.
@@ -511,6 +512,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
     private fun updateMeteorOverlay() {
         val wanted = MeteorPreferences.isEnabled() &&
                 MeteorPreferences.isOverlayEnabled() &&
+                !MeteorPreferences.isSuppressed() &&
                 isPlayerInitialized && player.isPlaying &&
                 isScreenOn &&
                 Settings.canDrawOverlays(this)
@@ -1597,6 +1599,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 MediaPlaybackManager.setShuffleEnabled(shuffleEnabled)
             }
             MeteorPreferences.ENABLED,
+            MeteorPreferences.SUPPRESSED,
             MeteorPreferences.OVERLAY -> {
                 // Fork (音楽端灯): reconcile the system-wide overlay with the new toggles.
                 updateMeteorOverlay()
@@ -1651,6 +1654,9 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
             EqualizerPreferences.PEQ_BANDS_RAW -> {
                 Log.d(TAG, "Parametric EQ bands preference changed")
                 EqualizerManager.applyPeqBandsFromPreference()
+            }
+            ShiroikumaPreferences.VOLUME_BOOST -> {
+                EqualizerManager.applyBoostFromPreference()
             }
             EqualizerPreferences.PREAMP_DB -> {
                 Log.d(TAG, "EQ preamp preference changed")

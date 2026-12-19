@@ -41,6 +41,7 @@ object MeteorPreferences {
     const val SPEED_MAX = "sk_meteor_speed_max"
     const val SPEED_CHANGE_S = "sk_meteor_speed_change_s"
     const val PALETTE = "sk_meteor_palette"
+    const val SUPPRESSED = "meteor_overlay_suppressed"
 
     const val DEFAULT_PALETTE =
         "#80ff00, #ff0000, #00ff80, #ffeb3b, #c00000, #00e676, #1e88e5, #ff2a00, #00bcd4, #ffea00, #4caf50"
@@ -55,6 +56,15 @@ object MeteorPreferences {
 
     fun isOverlayEnabled(): Boolean = getSharedPreferences().getBoolean(OVERLAY, false)
     fun setOverlayEnabled(value: Boolean) = getSharedPreferences().edit { putBoolean(OVERLAY, value) }
+
+    /**
+     * Whether the app in front is one over which the system-wide overlay is not shown. Set by
+     * 自由作業盤's 「音楽端灯」 project through the METEORS_SUPPRESS broadcast and kept until the
+     * next one — it is about the app in front, not about playback. The key deliberately lacks
+     * the knob prefix: it is a state, not a setting, and does not travel in an export.
+     */
+    fun isSuppressed(): Boolean = getSharedPreferences().getBoolean(SUPPRESSED, false)
+    fun setSuppressed(value: Boolean) = getSharedPreferences().edit { putBoolean(SUPPRESSED, value) }
 
     fun isReversed(): Boolean = getSharedPreferences().getBoolean(REVERSE, false)
     fun setReversed(value: Boolean) = getSharedPreferences().edit { putBoolean(REVERSE, value) }

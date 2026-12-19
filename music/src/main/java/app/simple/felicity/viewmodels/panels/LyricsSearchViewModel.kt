@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.simple.felicity.R
+import app.simple.felicity.preferences.ShiroikumaPreferences
 import app.simple.felicity.engine.managers.MediaPlaybackManager
 import app.simple.felicity.extensions.viewmodels.WrappedViewModel
 import app.simple.felicity.managers.LyricsManager
@@ -148,7 +149,11 @@ class LyricsSearchViewModel @Inject constructor(
             errorCode.postValue(null)
             Log.d(TAG, "Searching for lyrics: trackName='$trackName', artistName='$artistName'")
 
-            val result = lrcRepository.searchLyrics(trackName, artistName)
+            // Fork: every source that is switched on, asked at the same time.
+            val result = lrcRepository.searchAllSources(
+                    trackName, artistName, targetDuration,
+                    netEase = ShiroikumaPreferences.isLyricsNetEaseEnabled(),
+                    kugou = ShiroikumaPreferences.isLyricsKugouEnabled())
 
             result.onSuccess { results ->
                 val durationSec = targetDuration / 1000.0
@@ -208,9 +213,8 @@ class LyricsSearchViewModel @Inject constructor(
 
             // Wipe out whatever was there before so the fresh download is the only
             // source of truth going forward — no accidental fallback to old files.
-            lrcRepository.deleteLrcFile(audio.uri)
-
-            val saveResult = lrcRepository.saveLrcToFile(syncedLyrics, audio.uri)
+            // Fork: the file that is replaced stays beside the song as ".lrc.bak".
+            val saveResult = lrcRepository.saveLrcKeepingOld(syncedLyrics, audio.uri)
 
             saveResult.onSuccess {
                 Log.d(TAG, "LRC saved successfully to ${it.path}")

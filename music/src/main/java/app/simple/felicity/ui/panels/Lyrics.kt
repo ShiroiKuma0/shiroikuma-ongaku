@@ -10,6 +10,12 @@ import android.text.format.DateUtils
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.content.res.ColorStateList
+import android.widget.LinearLayout
+import android.util.TypedValue
+import app.simple.felicity.dialogs.shiroikuma.SkDialogChrome
+import android.widget.FrameLayout
+import android.view.Gravity
 import android.view.ViewGroup
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -91,6 +97,9 @@ class Lyrics : MediaFragment(), AddLyrics.Companion.OnLyricsCreatedListener {
      */
     private val lyricsViewModel: LyricsViewModel by viewModels()
 
+    /** Fork: the pill to the versions of the lyrics. */
+    private var versionsPill: android.widget.Button? = null
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = FragmentLyricsBinding.inflate(inflater, container, false)
         return binding.root
@@ -171,6 +180,21 @@ class Lyrics : MediaFragment(), AddLyrics.Companion.OnLyricsCreatedListener {
             openFragment(LyricsSearch.newInstance(), LyricsSearch.TAG)
         }
 
+        // Fork: the way to the versions, in words — a small thin pill at the bottom right, left
+        // of the looking-glass and out of the lyrics' way: "Download lyrics" while the song has
+        // none, "Other versions" once it has.
+        val versions = SkDialogChrome.pill(requireContext(), getString(R.string.sk_lyrics_download)) {
+            openFragment(LyricsSearch.newInstance(), LyricsSearch.TAG)
+        }.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 12F) }
+        (binding.search.parent as? LinearLayout)?.let { row ->
+            row.addView(versions, row.indexOfChild(binding.search), LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                marginEnd = SkDialogChrome.dp(requireContext(), 4)
+            })
+        }
+        versionsPill = versions
+
         // Collect from the shared manager — every screen collecting this StateFlow
         // always gets the same data, so the lyrics panel never shows a stale song.
         viewLifecycleOwner.lifecycleScope.launch {
@@ -178,10 +202,12 @@ class Lyrics : MediaFragment(), AddLyrics.Companion.OnLyricsCreatedListener {
                 if (lrcData == null || lrcData.isEmpty) {
                     Log.d(TAG, "No lyrics found for the current song.")
                     binding.lrc.setEmptyLrcData()
+                    versionsPill?.setText(R.string.sk_lyrics_download)
                 } else {
                     Log.d(TAG, "Loaded lyrics with ${lrcData.size()} lines.")
                     binding.lrc.setLrcData(
                             lrcData, MediaPlaybackManager.getSeekPosition() + lyricsViewModel.syncOffset)
+                    versionsPill?.setText(R.string.sk_lyrics_other_versions)
                 }
             }
         }
@@ -334,8 +360,8 @@ class Lyrics : MediaFragment(), AddLyrics.Companion.OnLyricsCreatedListener {
 
             binding.title.setTextColorMode(TypeFaceTextView.WHITE)
             binding.artists.setTextColorMode(TypeFaceTextView.SECONDARY_WHITE)
-            binding.search.setTintMode(ThemeImageButton.WHITE)
-            binding.settings.setTintMode(ThemeImageButton.WHITE)
+            binding.search.setTintMode(ThemeImageButton.ACCENT) // Fork: yellow, was WHITE
+            binding.settings.setTintMode(ThemeImageButton.ACCENT) // Fork: yellow, was WHITE
             requireLightBarIcons()
         } else {
             if (animate) {
@@ -352,8 +378,8 @@ class Lyrics : MediaFragment(), AddLyrics.Companion.OnLyricsCreatedListener {
 
             binding.title.setTextColorMode(TypeFaceTextView.BOLD)
             binding.artists.setTextColorMode(TypeFaceTextView.SECONDARY)
-            binding.search.setTintMode(ThemeImageButton.REGULAR)
-            binding.settings.setTintMode(ThemeImageButton.REGULAR)
+            binding.search.setTintMode(ThemeImageButton.ACCENT) // Fork: yellow, was REGULAR
+            binding.settings.setTintMode(ThemeImageButton.ACCENT) // Fork: yellow, was REGULAR
 
             /**
              * We cannot just set dark bar colors since user can be on any theme
@@ -466,9 +492,10 @@ class Lyrics : MediaFragment(), AddLyrics.Companion.OnLyricsCreatedListener {
         val transformations = mutableListOf<Transformation<Bitmap>>()
 
         transformations.add(CenterCrop()) // crop
-        transformations.add(Blur(48)) // blur
+        // Fork: the cover is to be seen behind the lyrics as the picture it is — no blur, and a
+        // lighter dimming than upstream's blur of 48 and 0.3, which left it almost black.
         if (AlbumArtPreferences.isGreyscaleEnabled()) transformations.add(Greyscale()) // greyscale but from user preference
-        transformations.add(Darken(0.3F)) // darken/dim the image
+        transformations.add(Darken(0.55F)) // darken/dim the image
         transformations.add(VignetteTransformation()) // vignette to smooth out the corners
 
         Glide.with(this)
