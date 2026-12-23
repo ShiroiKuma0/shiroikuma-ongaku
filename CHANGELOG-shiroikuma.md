@@ -2,7 +2,7 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
-## Unreleased
+## 0.0.38_alpha+001 — 2026-12-23
 
 ### 白い熊 音楽
 
