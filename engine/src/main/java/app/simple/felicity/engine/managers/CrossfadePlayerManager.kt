@@ -281,6 +281,9 @@ class CrossfadePlayerManager(
             if (!ignoringInternalSeek &&
                     (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_REMOVE)) {
                 abortCrossfade()
+                // Fork (白い熊 音楽): a skip during an automatic crossfade would otherwise fade the
+                // newly chosen track in from silence over the whole crossfade duration.
+                if (!AudioPreferences.isCrossfadeManualSkipEnabled()) sharedMixer.cancelFadeIn(slot.sink)
             }
             eventListener?.onPositionDiscontinuity(oldPosition, newPosition, reason)
         }

@@ -101,8 +101,9 @@ object AudioPreferences {
         SharedPreferences.getSharedPreferences().edit { putBoolean(CROSSFADE_MANUAL_SKIP, enabled) }
     }
 
+    /** Off by default in 白い熊 音楽 (upstream: on): a manual skip starts the chosen track at once. */
     fun isCrossfadeManualSkipEnabled(): Boolean {
-        return SharedPreferences.getSharedPreferences().getBoolean(CROSSFADE_MANUAL_SKIP, true)
+        return SharedPreferences.getSharedPreferences().getBoolean(CROSSFADE_MANUAL_SKIP, false)
     }
 
     // --------------------------------------------------------------------------------------------- //

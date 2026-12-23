@@ -588,7 +588,7 @@
     <string name="crossfade">クロスフェード</string>
     <string name="crossfade_summary">曲と曲の音を重ねながら切り替えます。</string>
     <string name="crossfade_manual_skips">手動の曲送りでもクロスフェード</string>
-    <string name="crossfade_manual_skips_summary">次の曲や前の曲へ手動で移るときにも、クロスフェードを適用します。</string>
+    <string name="crossfade_manual_skips_summary">次の曲や前の曲へ手動で移るときにも、クロスフェードを適用します。オフにすると、選んだ曲がすぐに始まります。</string>
     <string name="crossfade_duration">クロスフェードの長さ</string>
     <string name="crossfade_duration_summary">曲が切り替わるときに、音を重ねる時間です。</string>
     <string name="felicity_inure_bundle">Felicity と Inure のセット</string>

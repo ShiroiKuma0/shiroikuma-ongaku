@@ -2,6 +2,13 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
+## Unreleased
+
+### 白い熊 音楽
+
+- **Next and previous start the chosen track at once** instead of blending it into the current one for three seconds. The switch is upstream's **Crossfade Manual Skips** in the audio settings, now off by default; the crossfade at the natural end of a track is unchanged.
+- With that switch off, a skip pressed during an automatic crossfade no longer fades the chosen track in from silence.
+
 ## 0.0.38_alpha+000 — 2026-12-23
 
 ### 白い熊 音楽

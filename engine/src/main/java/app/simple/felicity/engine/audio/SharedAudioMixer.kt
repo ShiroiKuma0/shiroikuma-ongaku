@@ -272,6 +272,17 @@ class SharedAudioMixer(
         }
     }
 
+    /** Fork (白い熊 音楽): drops a running or waiting fade-in of [incoming], which then plays at full level. */
+    fun cancelFadeIn(incoming: VirtualAudioSink) {
+        post {
+            val env = sourceOf(incoming)?.envelope ?: return@post
+            if (!env.active || env.curve != FadeCurve.EQUAL_POWER_IN) return@post
+            env.currentGain = env.targetGain
+            env.active = false
+            env.waitForFirstFrame = false
+        }
+    }
+
     fun wake() {
         schedule(0)
     }
