@@ -2,6 +2,46 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
+## Unreleased
+
+### 白い熊 音楽
+
+- Rebased onto upstream's release tag `0.0.38_alpha`, 99 upstream commits on from `0.0.37_alpha`; the build counter starts again at `+000`.
+- Upstream's new **Mixes blacklist** and the **Carousel animation** choice come with their Japanese strings; so do the **Tilt** and **Add Band** labels.
+- Our one-controller-per-process change and our uniform shuffle are merged with upstream's new restore logic; the auto-open player and the diagnostics stay.
+
+### Upstream Felicity 0.0.38_alpha
+
+Upstream's own notes for the release:
+
+#### Engine
+
+- Re-enabled full **USB DAC driver**, and it is ready for use.
+  - Fixed a lot of internal sync and buffer issues, see the full changelogs for all issues covered so far.
+
+#### User Interface
+
+- Added **Mixer Playlist** folder blacklisting. (by @H1DDENADM1N)
+- Added new passive layout for PEQ bands for easy design changes and optimizations.
+- Added animation choices for **Carousel Player**.
+
+#### Bug Fixes
+
+- Fixed multiple **Player** instances stacking in the back stack. (by @H1DDENADM1N)
+- Fixed ffmpeg decoder re-building for every track causing ANR. (by @H1DDENADM1N)
+- Decode bitmaps through pre-def sample size for large covers in UI to prevent huge memory allocation. (by @H1DDENADM1N)
+- Fixed **Speed** and **Pitch** closing volume dialog and rapid firing causes app crash. #248
+- Fixed excessive knob draws.
+- Fixed player not initialized crash.
+- Fixed **Crossfade** reusing previous track's sample rate throughout subsequent playbacks. #255
+
+#### Improvements
+
+- Improve **Waveform** decoding. (by @H1DDENADM1N)
+- Improve **App Navigation**. (by @H1DDENADM1N)
+- Sync deleted **Queue** entries as well to instantly reflect library changes.
+- See to beginning from mid-play should count as +1 replay after a threshold has reached/crossed.
+
 ## 0.0.37_alpha+000 — 2026-12-19
 
 ### 白い熊 音楽
