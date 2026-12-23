@@ -238,10 +238,6 @@ open class BaseActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefere
             mediaController = controller
             MediaPlaybackManager.setMediaController(controller)
 
-            // Watch for a disconnection so we can restart the service the moment the
-            // user tries to interact with the player again — no stale controller left behind.
-            controller.addListener(serviceDisconnectListener)
-
             onReady?.invoke(controller)
             restoreLastSongStateFromDatabase()
             generateAlbumArtPalette()
