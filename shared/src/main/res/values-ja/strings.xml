@@ -599,4 +599,17 @@
     <string name="finish_last_song_summary">再生中の最後の曲が終わるのを待ってから、終了時の動作を行います。</string>
     <string name="mirror">ミラー</string>
     <string name="tracers">トレーサー</string>
+    <string name="add_band">バンドを追加</string>
+    <string name="carousel_animation">カルーセルのアニメーション</string>
+    <string name="carousel_animation_summary">カルーセルプレーヤーで曲をスワイプするときのアニメーションの種類を選びます。</string>
+    <string name="tilt">傾き</string>
+    <string name="mixes_blacklist">ミックスの除外リスト</string>
+    <string name="mixes_blacklist_desc">おすすめ、見つける、おまかせ選曲から除外するディレクトリ。</string>
+    <string name="mixes_blacklist_screen_summary">選んだディレクトリ内の曲は、ミックスに決して表示されません。</string>
+    <string name="mixes_blacklist_count">%1$d 件のディレクトリを除外しています</string>
+    <string name="mixes_blacklist_none">除外しているディレクトリはありません</string>
+    <string name="mixes_blacklist_clear_all">すべて解除</string>
+    <string name="mixes_blacklist_excluded_by_parent">親のディレクトリによって除外されています</string>
+    <string name="mixes_blacklist_no_folders">音楽のディレクトリがまだありません。「音楽のディレクトリを管理」から追加してください。</string>
+    <string name="mixes_blacklist_cleared">ミックスの除外リストを解除しました</string>
 </resources>
