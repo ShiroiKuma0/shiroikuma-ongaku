@@ -2,6 +2,15 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
+## 0.0.38_alpha+006 — 2026-12-28
+
+### 白い熊 音楽
+
+- **No more load while nothing plays.** Left in the background with the music paused, the app kept its main thread busy at 6 to 9 % of a core, around the clock. The cause was upstream's **Weather Effect** view: it asked for a frame on every display refresh for as long as the main screen existed — with the effect switched off, and with the app hidden — and drew nothing. It now asks for frames only while its window is visible and a season is active. Measured on the phone afterwards: 0.0 %.
+- The **crossfade monitor**, a 200 ms timer on the main thread, no longer runs from the start of the service to its end. It runs while a track is set to play or a fade is in progress, and stops otherwise. The crossfade itself is unchanged.
+- **Diagnostics → Main thread**, a new switch: every 30 seconds it records the main thread's processor time, the busiest message handlers and the stacks the thread was most often found in. It works in the signed release build and is what found the fault above. Off by default, with its Japanese strings.
+- The builds `+002` to `+005` were steps of that hunt and were not released.
+
 ## 0.0.38_alpha+001 — 2026-12-23
 
 ### 白い熊 音楽
