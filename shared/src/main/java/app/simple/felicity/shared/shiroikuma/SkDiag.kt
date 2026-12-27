@@ -66,7 +66,8 @@ object SkDiag {
         PLAYBACK("playback", R.string.sk_diag_playback, R.string.sk_diag_playback_desc),
         SERVICE("service", R.string.sk_diag_service, R.string.sk_diag_service_desc),
         LIBRARY("library", R.string.sk_diag_library, R.string.sk_diag_library_desc),
-        AUTOMATION("automation", R.string.sk_diag_automation, R.string.sk_diag_automation_desc)
+        AUTOMATION("automation", R.string.sk_diag_automation, R.string.sk_diag_automation_desc),
+        MAINTHREAD("mainthread", R.string.sk_diag_mainthread, R.string.sk_diag_mainthread_desc)
     }
 
     /**

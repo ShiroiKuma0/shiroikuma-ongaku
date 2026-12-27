@@ -13,6 +13,8 @@
     <string name="sk_diag_screens_desc">画面が作られ、破棄されるたびに、折りたたみか回転かも含めて記録します。破棄された画面は弱参照で見張り、強制的な回収のあとでもう一度確かめます。まだ届く場合は漏れており、その行には RETAINED と書かれます。</string>
     <string name="sk_diag_memory">メモリの記録</string>
     <string name="sk_diag_memory_desc">一分ごとに、常駐サイズ、Java・ネイティブ・グラフィックの内訳、プロセスが抱えている画面とメディアコントローラーの数を記録します。</string>
+    <string name="sk_diag_mainthread">メインスレッド</string>
+    <string name="sk_diag_mainthread_desc">メインスレッドが何に時間を使っているかを記録します。30 秒ごとに、プロセッサ時間、最も負荷の高いメッセージハンドラー、最も多く見つかったスタックを書き出します。オンの間は、記録そのものがわずかな負荷になります。</string>
     <string name="sk_diag_playback">再生</string>
     <string name="sk_diag_playback_desc">再生、一時停止、停止、曲の切り替え、シーク、そしてキューの設定や置き換えのたびに記録します。</string>
     <string name="sk_diag_service">サービスとセッション</string>

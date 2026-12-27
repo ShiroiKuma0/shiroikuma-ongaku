@@ -590,6 +590,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
             addSubgroup(R.string.sk_diag_group_screens, indent = 1)
             addDiagSwitch(SkDiag.Group.SCREENS, indent = 2)
             addDiagSwitch(SkDiag.Group.MEMORY, indent = 2)
+            addDiagSwitch(SkDiag.Group.MAINTHREAD, indent = 2)
 
             addSubgroup(R.string.sk_diag_group_playback, indent = 1)
             addDiagSwitch(SkDiag.Group.PLAYBACK, indent = 2)

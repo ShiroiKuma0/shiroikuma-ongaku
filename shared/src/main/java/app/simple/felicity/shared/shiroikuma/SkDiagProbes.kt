@@ -115,6 +115,7 @@ object SkDiagProbes {
     /** Starts or stops the periodic sample as the switches change. */
     @Synchronized
     fun onEnabledChanged(context: Context) {
+        SkDiagMainThread.onEnabledChanged()
         val application = context.applicationContext
         val wanted = SkDiag.isOn(SkDiag.Group.MEMORY)
         if (wanted && memoryTask == null) {
