@@ -161,6 +161,24 @@ class CrossfadePlayerManager(
     val activePlayer: ExoPlayer?
         get() = if (released) null else active.player
 
+    /** True while [tickRunnable] is queued, so a restart never queues a second copy. */
+    private var ticking = false
+
+    /**
+     * The tick is only needed while a fade can happen: while a crossfade or preroll is in progress,
+     * or while the active player is set to play. Otherwise it stops and is restarted by
+     * [ensureTicking] when playback begins.
+     */
+    private fun shouldTick(): Boolean =
+        crossfadeDurationMs > 0 && (state !== State.Steady || active.player.playWhenReady)
+
+    /** Starts the tick if it is not already queued. Must run on the main thread. */
+    private fun ensureTicking() {
+        if (released || ticking) return
+        ticking = true
+        mainHandler.postDelayed(tickRunnable, TICK_MS)
+    }
+
     private val tickRunnable = object : Runnable {
         override fun run() {
             if (released) return
@@ -175,7 +193,11 @@ class CrossfadePlayerManager(
             // so without this second check we re-enqueue ourselves against a manager whose
             // playback looper has already been quit, producing "message to a dead thread"
             // warnings and keeping the stale manager reachable.
-            if (!released) mainHandler.postDelayed(this, TICK_MS)
+            if (!released && shouldTick()) {
+                mainHandler.postDelayed(this, TICK_MS)
+            } else {
+                ticking = false
+            }
         }
     }
 
@@ -186,7 +208,7 @@ class CrossfadePlayerManager(
         sharedMixer.sinkB = slotB.sink
         sharedMixer.onCrossfadeComplete = { sink, token -> mainHandler.post { onFadeFinished(sink, token) } }
         sharedMixer.start()
-        mainHandler.postDelayed(tickRunnable, TICK_MS)
+        ensureTicking()
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -247,6 +269,8 @@ class CrossfadePlayerManager(
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (!isActive()) return
+            // The listener may run off the main thread; the tick is driven from there.
+            if (playWhenReady) mainHandler.post { ensureTicking() }
             if (!playWhenReady) {
                 val st = state
                 if (st is State.Prerolling && st.manual) invalidatePreroll()
