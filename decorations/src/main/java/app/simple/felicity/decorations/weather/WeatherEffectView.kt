@@ -53,11 +53,30 @@ class WeatherEffectView @JvmOverloads constructor(
                 } else {
                     isStopping = true
                 }
+                updateFrameCallback()
             }
         }
 
     private var activeSeason: Season = Season.NONE
     private var isStopping = false
+
+    // Fork (白い熊 音楽): upstream re-posted the frame callback on every frame for as long as the
+    // view was attached — effect off, window hidden, app in the background. The main thread woke
+    // for every display refresh and drew nothing: 6–9 % of a core, around the clock (measured
+    // 2026-12-28 with the "Main thread" diagnostics). The callback now runs only while there is
+    // something to animate on a visible window.
+    private var windowVisible = false
+    private var frameCallbackPosted = false
+
+    private fun wantsFrames(): Boolean =
+        isAttachedToWindow && windowVisible && activeSeason != Season.NONE
+
+    /** Starts the frame callback when it is needed and not running; [doFrame] lets it lapse. */
+    private fun updateFrameCallback() {
+        if (frameCallbackPosted || !wantsFrames()) return
+        frameCallbackPosted = true
+        Choreographer.getInstance().postFrameCallback(this)
+    }
 
     private var blendSeason: Season = Season.NONE
     private var blendRatio: Float = 0f
@@ -346,7 +365,7 @@ class WeatherEffectView @JvmOverloads constructor(
         super.onAttachedToWindow()
         ThemeManager.addListener(this)
         updateSeasonFromPreferences()
-        Choreographer.getInstance().postFrameCallback(this)
+        updateFrameCallback()
 
         if (isInEditMode.not()) {
             registerSharedPreferenceChangeListener()
@@ -358,6 +377,7 @@ class WeatherEffectView @JvmOverloads constructor(
         ThemeManager.removeListener(this)
         unregisterSharedPreferenceChangeListener()
         Choreographer.getInstance().removeFrameCallback(this)
+        frameCallbackPosted = false
     }
 
     override fun onAccentChanged(accent: Accent) {
@@ -387,6 +407,7 @@ class WeatherEffectView @JvmOverloads constructor(
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
+        windowVisible = visibility == VISIBLE
         when (visibility) {
             VISIBLE -> {
                 isStopping = false
@@ -402,15 +423,16 @@ class WeatherEffectView @JvmOverloads constructor(
                 isStopping = true // Drain when hidden
             }
         }
+        updateFrameCallback()
     }
 
     override fun doFrame(frameTimeNanos: Long) {
-        if (activeSeason != Season.NONE) {
-            updateParticles()
-            invalidate()
-        }
+        frameCallbackPosted = false
+        if (!wantsFrames()) return
 
-        Choreographer.getInstance().postFrameCallback(this)
+        updateParticles()
+        invalidate()
+        updateFrameCallback()
     }
 
     private fun updateParticles() {
