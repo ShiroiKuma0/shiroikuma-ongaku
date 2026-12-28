@@ -52,6 +52,13 @@ class CrossfadePlayerManager(
     private class Slot(val sink: VirtualAudioSink, val player: ExoPlayer) {
         var decoderEvent: DecoderEvent? = null
         var formatEvent: FormatEvent? = null
+
+        // Fork (白い熊 音楽): see parkIfPaused(). What the player reported just before it was
+        // stopped, and what the session goes on reporting until it is prepared again.
+        var parked = false
+        var parkedTimeline: Timeline? = null
+        var parkedDurationMs = C.TIME_UNSET
+        var parkedCommands: Player.Commands? = null
     }
 
     private class DecoderEvent(
@@ -201,6 +208,55 @@ class CrossfadePlayerManager(
         }
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Fork (白い熊 音楽): a paused player is parked
+    // ---------------------------------------------------------------------------------------------
+
+    private val parkRunnable = Runnable { parkIfPaused() }
+
+    /** Looks again in [PARK_DELAY_MS] whether the active player can be parked. Main thread. */
+    private fun schedulePark() {
+        if (released) return
+        mainHandler.removeCallbacks(parkRunnable)
+        mainHandler.postDelayed(parkRunnable, PARK_DELAY_MS)
+    }
+
+    /**
+     * Stops the active player once it is paused and ready, with no fade or preroll under way.
+     *
+     * A prepared ExoPlayer runs its work loop once a second for as long as it is paused — 0.1 %
+     * of a core around the clock, measured on the phone on 2026-12-28 — and holds its decoder
+     * and buffers meanwhile. Stopped, it does nothing at all. The queue and the position
+     * survive a stop; the duration and the seek command do not, so they are remembered here
+     * and [SessionPlayer] reports them, and the ready state, until [unpark].
+     */
+    private fun parkIfPaused() {
+        if (released) return
+        val slot = active
+        val player = slot.player
+        if (slot.parked || player.playWhenReady) return
+        if (state !== State.Steady) {
+            schedulePark()
+            return
+        }
+        if (player.playbackState != Player.STATE_READY) return
+        slot.parkedTimeline = player.currentTimeline
+        slot.parkedDurationMs = player.duration
+        slot.parkedCommands = player.availableCommands
+        slot.parked = true
+        player.stop()
+    }
+
+    /** Ends the parking of [slot]; with [prepare] the player loads its track again. */
+    private fun unpark(slot: Slot, prepare: Boolean) {
+        if (!slot.parked) return
+        slot.parked = false
+        slot.parkedTimeline = null
+        slot.parkedDurationMs = C.TIME_UNSET
+        slot.parkedCommands = null
+        if (prepare && !released) slot.player.prepare()
+    }
+
     init {
         slotA = buildSlot(handleAudioFocus = true)
         slotB = buildSlot(handleAudioFocus = false)
@@ -249,7 +305,14 @@ class CrossfadePlayerManager(
         private fun isActive() = !released && slot === active
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            // Fork (白い熊 音楽): the stop of a parked player is not a stop to anybody else, and
+            // a player that somebody prepared again is no longer parked.
+            if (slot.parked) {
+                if (playbackState == Player.STATE_IDLE) return
+                unpark(slot, prepare = false)
+            }
             if (!isActive()) return
+            if (playbackState == Player.STATE_READY && !slot.player.playWhenReady) schedulePark()
             if (state is State.Transitioning &&
                     (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED)) {
                 abortCrossfade()
@@ -268,7 +331,14 @@ class CrossfadePlayerManager(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Fork (白い熊 音楽): play on a parked player loads the track again, from the kept
+            // position; pause leads to parking.
+            if (playWhenReady) {
+                mainHandler.removeCallbacks(parkRunnable)
+                unpark(slot, prepare = true)
+            }
             if (!isActive()) return
+            if (!playWhenReady) schedulePark()
             // The listener may run off the main thread; the tick is driven from there.
             if (playWhenReady) mainHandler.post { ensureTicking() }
             if (!playWhenReady) {
@@ -280,12 +350,17 @@ class CrossfadePlayerManager(
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            // Fork (白い熊 音楽): an edited queue is loaded again, so that the session gets real
+            // durations; the player is parked anew once it is ready.
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) unpark(slot, prepare = true)
             // The queue was edited, so whatever was pre-rolled may no longer be the next item.
             val st = state
             if (isActive() && st is State.Prerolling && !st.manual) invalidatePreroll()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Fork (白い熊 音楽): another track chosen while paused is loaded like before.
+            unpark(slot, prepare = true)
             if (!isActive()) return
             slot.sink.replayGainLinear = resolveReplayGain(mediaItem)
             if (!ignoringInternalSeek &&
@@ -619,6 +694,44 @@ class CrossfadePlayerManager(
 
     private inner class SessionPlayer(val internalPlayer: ExoPlayer) : ForwardingPlayer(internalPlayer) {
 
+        // Fork (白い熊 音楽): a parked player goes on looking paused and ready to the session.
+        private val slot: Slot = if (slotA.player === internalPlayer) slotA else slotB
+        private val filters = HashMap<Player.Listener, ParkedListenerFilter>()
+
+        override fun addListener(listener: Player.Listener) {
+            val filter = filters.getOrPut(listener) { ParkedListenerFilter({ slot.parked }, listener) }
+            super.addListener(filter)
+        }
+
+        override fun removeListener(listener: Player.Listener) {
+            filters.remove(listener)?.let { super.removeListener(it) }
+        }
+
+        override fun getPlaybackState(): Int =
+            if (slot.parked) Player.STATE_READY else super.getPlaybackState()
+
+        override fun getCurrentTimeline(): Timeline =
+            (if (slot.parked) slot.parkedTimeline else null) ?: super.getCurrentTimeline()
+
+        override fun getDuration(): Long =
+            if (slot.parked) slot.parkedDurationMs else super.getDuration()
+
+        override fun getContentDuration(): Long =
+            if (slot.parked) slot.parkedDurationMs else super.getContentDuration()
+
+        override fun getAvailableCommands(): Player.Commands =
+            (if (slot.parked) slot.parkedCommands else null) ?: super.getAvailableCommands()
+
+        override fun isCommandAvailable(command: Int): Boolean =
+            (if (slot.parked) slot.parkedCommands else null)?.contains(command) ?: super.isCommandAvailable(command)
+
+        override fun isCurrentMediaItemSeekable(): Boolean =
+            if (slot.parked) {
+                slot.parkedCommands?.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) ?: super.isCurrentMediaItemSeekable()
+            } else {
+                super.isCurrentMediaItemSeekable()
+            }
+
         override fun seekToNext() {
             if (!requestCrossfadeTo(internalPlayer.nextMediaItemIndex)) {
                 super.seekToNext()
@@ -797,6 +910,13 @@ class CrossfadePlayerManager(
         const val ABORT_FADE_MS = 50L
         const val ABORT_GRACE_MS = 1000L
         const val THREAD_JOIN_MS = 2000L
+
+        /**
+         * Fork (白い熊 音楽): how long a pause must last before the player is parked. Long enough
+         * for the listeners of the pause to see a ready player and for a pause tapped by mistake
+         * to resume at once.
+         */
+        const val PARK_DELAY_MS = 1500L
 
         /**
          * A manual skip that arrives this soon after the previous one counts as part of a
