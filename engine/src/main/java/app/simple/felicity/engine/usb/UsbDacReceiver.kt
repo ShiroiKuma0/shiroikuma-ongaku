@@ -22,6 +22,7 @@ import android.util.Log
 class UsbDacReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.broadcast("UsbDacReceiver", this, intent)
         val device: UsbDevice? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
         } else {

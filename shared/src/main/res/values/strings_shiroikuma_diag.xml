@@ -19,6 +19,8 @@
     <string name="sk_diag_screens_desc">Every screen created and destroyed, with whether it was a fold or a rotation. Each destroyed screen is then watched by a weak reference and checked again after a forced collection: still reachable means it leaked, and the line says RETAINED.</string>
     <string name="sk_diag_memory">Memory samples</string>
     <string name="sk_diag_memory_desc">Once a minute: resident size, the Java, native and graphics splits, and how many screens and media controllers the process is holding.</string>
+    <string name="sk_diag_incoming">Incoming</string>
+    <string name="sk_diag_incoming_desc">What reaches the app from outside: every broadcast, every call into its automation and its media session, every start of a service and every change of the volume, with the caller where Android names it.</string>
     <string name="sk_diag_mainthread">Main thread</string>
     <string name="sk_diag_mainthread_desc">What the main thread spends its time on. Every 30 seconds: its processor time, the busiest message handlers, and the stacks it was most often found in. Adds a little load of its own while on.</string>
     <string name="sk_diag_playback">Playback</string>

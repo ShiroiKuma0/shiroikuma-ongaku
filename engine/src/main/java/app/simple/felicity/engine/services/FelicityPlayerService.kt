@@ -300,6 +300,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
      */
     private val meteorScreenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.broadcast("FelicityPlayerService.screen", this, intent)
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     isScreenOn = false
@@ -327,6 +328,8 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
         }
 
         lifecycle.addObserver(volumeObserver)
+        // Fork (白い熊 音楽): the volume is followed for the USB DAC alone, so only with it on.
+        volumeObserver.setEnabled(AudioPreferences.isUsbDacEnabled())
 
         initRegisterSharedPreferenceChangeListener(applicationContext)
         playbackErrorNotifier = PlaybackErrorNotifier(applicationContext)
@@ -515,10 +518,8 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
 
         // Fork (音楽端灯): track screen on/off so the system-wide meteor overlay never
         // burns frames with the display off (hand-off.md A.5).
-        registerReceiver(meteorScreenReceiver, IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF)
-            addAction(Intent.ACTION_SCREEN_ON)
-        })
+        // Fork (白い熊 音楽): meteorScreenReceiver is registered by updateMeteorOverlay(), and only
+        // while the overlay could be shown.
     }
 
     // ------------------------------------------------------------------ 音楽端灯 overlay
@@ -531,13 +532,37 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
      * for steering 白い熊 to ACTION_MANAGE_OVERLAY_PERMISSION.
      */
     private fun updateMeteorOverlay() {
-        val wanted = MeteorPreferences.isEnabled() &&
+        val possible = MeteorPreferences.isEnabled() &&
                 MeteorPreferences.isOverlayEnabled() &&
                 !MeteorPreferences.isSuppressed() &&
                 isPlayerInitialized && player.isPlaying &&
-                isScreenOn &&
                 Settings.canDrawOverlays(this)
-        if (wanted) addMeteorOverlay() else removeMeteorOverlay()
+        watchScreenForMeteors(possible)
+        if (possible && isScreenOn) addMeteorOverlay() else removeMeteorOverlay()
+    }
+
+    /** Fork (白い熊 音楽): whether [meteorScreenReceiver] is registered. */
+    private var watchingScreenForMeteors = false
+
+    /**
+     * Fork (白い熊 音楽): the screen is watched only while the overlay could be shown — while
+     * music plays with the overlay switched on. Registered for the whole life of the service,
+     * the receiver woke the paused app at every screen-off and screen-on (seen in the Incoming
+     * diagnostics on 2026-12-28). The state of the screen is read afresh when the watch
+     * begins, since changes in between were not seen.
+     */
+    private fun watchScreenForMeteors(watch: Boolean) {
+        if (watch == watchingScreenForMeteors) return
+        watchingScreenForMeteors = watch
+        if (watch) {
+            isScreenOn = (getSystemService(POWER_SERVICE) as? android.os.PowerManager)?.isInteractive ?: true
+            registerReceiver(meteorScreenReceiver, IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            })
+        } else {
+            runCatching { unregisterReceiver(meteorScreenReceiver) }
+        }
     }
 
     private fun meteorOverlayParams(): WindowManager.LayoutParams {
@@ -1604,12 +1629,27 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onGetSession", controllerInfo.packageName)
+        return mediaSession
+    }
+
+    // Fork (白い熊 音楽): the two doors of the service, written to the Incoming diagnostics.
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.service("FelicityPlayerService", "start", intent)
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    override fun onBind(intent: Intent?): android.os.IBinder? {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.service("FelicityPlayerService", "bind", intent)
+        return super.onBind(intent)
+    }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
             EqualizerPreferences.AUTO_REPLAY_GAIN_ENABLED,
             EqualizerPreferences.REPLAY_GAIN_MODE -> onReplayGainPreferenceChanged()
+            AudioPreferences.IS_USB_DAC -> volumeObserver.setEnabled(AudioPreferences.isUsbDacEnabled())
             AudioPreferences.AUDIO_DECODER -> {
                 Log.d(TAG, "Audio decoder preference changed, switching decoder...")
                 switchDecoder()
@@ -1807,7 +1847,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
         // Fork (音楽端灯): drop the system-wide overlay and its screen-state receiver
         // before the service context disappears.
         removeMeteorOverlay()
-        runCatching { unregisterReceiver(meteorScreenReceiver) }
+        watchScreenForMeteors(false)
 
         // Remove the service-level USB DAC listener first so it no longer receives
         // attach/detach events during the rest of teardown.
@@ -2586,6 +2626,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo
         ): MediaSession.ConnectionResult {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onConnect", controller.packageName)
             val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
                 .add(toggleRepeatCommand)
@@ -2605,6 +2646,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 customCommand: SessionCommand,
                 args: Bundle
         ): ListenableFuture<SessionResult> {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onCustomCommand" + " " + customCommand.customAction, controller.packageName)
             if (customCommand.customAction == COMMAND_TOGGLE_REPEAT) {
                 val current = PlayerPreferences.getRepeatMode()
                 val next = when (current) {
@@ -2655,6 +2697,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 browser: MediaSession.ControllerInfo,
                 params: LibraryParams?
         ): ListenableFuture<LibraryResult<MediaItem>> = serviceScope.future {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onGetLibraryRoot", browser.packageName)
             Log.d(TAG, "onGetLibraryRoot called by: ${browser.packageName}")
 
             val rootItem = MediaItem.Builder()
@@ -2686,6 +2729,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 pageSize: Int,
                 params: LibraryParams?
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = serviceScope.future {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onGetChildren" + " " + parentId, browser.packageName)
             Log.d(TAG, "onGetChildren called for parentId: $parentId, page: $page, pageSize: $pageSize")
 
             when {
@@ -2766,6 +2810,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 browser: MediaSession.ControllerInfo,
                 mediaId: String
         ): ListenableFuture<LibraryResult<MediaItem>> = serviceScope.future {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onGetItem", browser.packageName)
             when {
                 mediaId == ROOT_ID -> LibraryResult.ofItem(
                         browsableFolder(ROOT_ID, "白い熊 音楽"), null)
@@ -2857,6 +2902,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 startIndex: Int,
                 startPositionMs: Long
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onSetMediaItems", controller.packageName)
             val single = mediaItems.singleOrNull()
             if (single != null && single.mediaId.startsWith(SONG_PREFIX) && single.localConfiguration == null) {
                 return serviceScope.future {
@@ -2899,6 +2945,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 controller: MediaSession.ControllerInfo,
                 isForPlayback: Boolean
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = serviceScope.future {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onPlaybackResumption", controller.packageName)
             val db = AudioDatabase.getInstance(applicationContext)
             val state = PlaybackStateManager.fetchPlaybackState(db)
             val savedQueue = PlaybackStateManager.getAudiosFromQueueIDs(db).orEmpty()
@@ -2933,6 +2980,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 controller: MediaSession.ControllerInfo,
                 mediaItems: MutableList<MediaItem>
         ): ListenableFuture<MutableList<MediaItem>> = serviceScope.future {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onAddMediaItems", controller.packageName)
             Log.d(TAG, "onAddMediaItems called with ${mediaItems.size} items")
 
             val updatedMediaItems = mediaItems.mapNotNull { mediaItem ->
@@ -3041,6 +3089,7 @@ class FelicityPlayerService : MediaLibraryService(), SharedPreferences.OnSharedP
                 mediaSession: MediaSession,
                 controller: MediaSession.ControllerInfo
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = serviceScope.future {
+            app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("session", "onPlaybackResumption", controller.packageName)
             Log.d(TAG, "onPlaybackResumption requested by: ${controller.packageName}")
 
             val db = AudioDatabase.getInstance(applicationContext)

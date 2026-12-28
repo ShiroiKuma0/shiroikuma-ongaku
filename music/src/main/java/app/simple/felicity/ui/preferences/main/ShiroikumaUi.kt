@@ -603,6 +603,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
 
             addSubgroup(R.string.sk_diag_group_automation, indent = 1)
             addDiagSwitch(SkDiag.Group.AUTOMATION, indent = 2)
+            addDiagSwitch(SkDiag.Group.INCOMING, indent = 2)
 
             addSubgroup(R.string.sk_diag_group_recorded, indent = 1)
             diagStoredTv = addDescribedRow(R.string.sk_diag_stored, getString(R.string.sk_diag_counting), indent = 2)

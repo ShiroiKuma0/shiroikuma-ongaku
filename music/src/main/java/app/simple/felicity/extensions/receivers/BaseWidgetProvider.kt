@@ -88,6 +88,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
     // -------------------------------------------------------------------------
 
     override fun onReceive(context: Context, intent: Intent) {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.broadcast(javaClass.simpleName, this, intent)
         // goAsync() keeps the broadcast alive long enough for our coroutine to finish.
         // Without it Android would kill the process before Glide even starts.
         val pendingResult = goAsync()

@@ -63,6 +63,7 @@ class AutomationProvider : ContentProvider() {
      * misbehaving caller rather more than it should.
      */
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.call("AutomationProvider", method, callingPackage)
         val ctx = context ?: return fail("ERROR:not ready")
         // A provider call can spawn the process, and ContentProvider.onCreate runs BEFORE
         // Application.onCreate — so the preference singleton the gate reads may not exist yet.

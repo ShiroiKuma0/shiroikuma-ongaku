@@ -44,6 +44,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
     private val TAG = "WidgetActionReceiver"
 
     override fun onReceive(context: Context, intent: Intent) {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.broadcast("WidgetActionReceiver", this, intent)
         val action = intent.action ?: return
 
         // goAsync() gives us a bit more time to finish our async work before Android

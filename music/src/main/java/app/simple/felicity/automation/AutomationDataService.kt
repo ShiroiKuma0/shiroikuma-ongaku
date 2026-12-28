@@ -51,6 +51,7 @@ class AutomationDataService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.service("AutomationDataService", "start", intent)
         val jobId = intent?.getStringExtra(EXTRA_JOB) ?: return stop(startId)
         val importing = intent.getBooleanExtra(EXTRA_IMPORTING, false)
         val replyAction = intent.getStringExtra(AutomationProvider.KEY_REPLY_ACTION)

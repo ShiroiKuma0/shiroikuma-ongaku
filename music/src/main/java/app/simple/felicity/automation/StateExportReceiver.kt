@@ -56,6 +56,7 @@ class StateExportReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         intent ?: return
+        app.simple.felicity.shared.shiroikuma.SkDiagIncoming.broadcast("StateExportReceiver", this, intent)
         val app = context.applicationContext
         // A broadcast can spawn the process; the preference singletons must exist before
         // the token gate reads them.
