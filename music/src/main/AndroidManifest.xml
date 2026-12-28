@@ -56,9 +56,14 @@
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
 
+        <!-- Fork (白い熊 音楽): singleTask. Without a launch mode, a start with any intent other
+             than the one that created the task (another launcher, a widget, the media
+             notification) stacked a second MainActivity on the first: the home panel instead of
+             the screen that was left, a library scan on every return, and twice the memory. -->
         <activity
             android:name=".activities.MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
