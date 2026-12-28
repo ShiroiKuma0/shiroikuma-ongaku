@@ -2,6 +2,21 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
+## 0.0.38_alpha+013 — 2026-12-28
+
+### 白い熊 音楽
+
+- **Nothing runs while nothing plays.** Paused behind the home screen the app used 5.6 % of one core in `+006`; in this build it uses 0.006 % — two hundredths of a second in five and a half minutes, measured on the phone on 2026-12-28. The entries below are what was found and removed, in the order it was found.
+- **A scrolling title no longer keeps the app busy behind the home screen.** With a track paused and the app left, a title that scrolls (the marquee of single-line texts) went on asking for a frame on every display refresh — about 5 % of a core on the main thread, with nothing drawn. The marquee now runs only while its text is visible, and starts again when the screen returns.
+- The **audio mixer thread** sleeps while nothing plays. Upstream's mixer woke every 20 ms from the start of the player service to its end — just under 1 % of a core around the clock. It is now woken by play, pause, a seek and every fade, and parks otherwise.
+- **A paused player is put away.** A second and a half after a pause the player gives back its decoder, its buffers and the open file, and its thread sleeps; until now it woke once a second for as long as a track stayed loaded — 0.1 % of a core around the clock. The queue, the position, the duration and the controls on the notification, the lock screen and in the car stay as they were. Play loads the track again from where it stood, which costs a moment; a pause shorter than that second and a half resumes at once.
+- **The app returns to the screen it was left on.** Started again from the launcher, a widget or the media notification while it was still running, the app put a second main screen on top of the first: the home panel with the mini player instead of the player that had been left, “Scanning the library…” on every return, and about 100 MB more memory. There is now one main screen, and a start from anywhere brings it back as it was.
+- **Opening the app no longer scans the library.** Upstream started a scan whenever the main screen was created, which showed “Scanning the library…” on every cold start. The library is now scanned at set-up, when a directory is granted, by the refresh in the Library settings, and — with **Scan on App Resume** switched on — on every return to the app, the first one included.
+- **Diagnostics → Incoming**, a new switch beside Automation: one line for everything that reaches the app from outside — every broadcast, every call into its automation and its media session, every start of a service, every change of the volume — with the caller where Android names it. It is there to say who wakes the app when it has nothing to do. Off by default, with its Japanese strings.
+- **The app is no longer woken by every change of a system setting.** Upstream's volume observer watched the whole of the system settings and ran for each change — the screen brightness alone changes some seventy times a second while the display fades, and each change woke the main thread. The observer exists only to carry the system volume to a USB DAC: it is now registered only while **USB DAC** is switched on, and reacts to volume keys only. Found with the new Incoming diagnostics.
+- **The paused app is no longer woken when the screen goes off or on.** The player service listened for both from its start to its end, for the edge-light overlay (音楽端灯) that exists only while music plays. It now listens only while the overlay could be shown — music playing and the overlay switched on — and reads the state of the screen afresh when it begins.
+- The builds `+007` to `+012` were steps of this work and were not released.
+
 ## 0.0.38_alpha+006 — 2026-12-28
 
 ### 白い熊 音楽
