@@ -39,6 +39,7 @@ open class TypeFaceTextView : AppCompatTextView, ThemeChangedListener, SharedPre
     private var lastDrawableColor = Color.GRAY
     private var attrFontStyle = BOLD // Fork: the weight the layout asked for
     private var forkDialogRole: String? = null // Fork: the dialog role of this text, once attached
+    private var forkMarquee = false // Fork: this text scrolls as a marquee while it is visible
     private var forkIconRole: app.simple.felicity.decorations.shiroikuma.SkPills.Role? = null
     private var baseTextSizePx = 0F // unscaled size from XML/style, fork text-scale applies on top
 
@@ -82,11 +83,26 @@ open class TypeFaceTextView : AppCompatTextView, ThemeChangedListener, SharedPre
         if (isSingleLine) {
             if (BehaviourPreferences.isMarqueeOn()) {
                 isSelected = true
+                forkMarquee = true
             } else {
                 isSingleLine = false
                 ellipsize = null
             }
         }
+    }
+
+    /**
+     * Fork (白い熊 音楽): the marquee runs only while the text can be seen.
+     *
+     * The platform's marquee posts a frame callback for as long as the text is selected, and a
+     * new text or a layout restarts it without asking whether the window is shown. A selected
+     * title therefore kept the main thread waking for every display frame behind the home
+     * screen — 5 % of a core, measured on the phone on 2026-12-28. Dropping the selection while
+     * the view is not visible stops the marquee and keeps it from restarting.
+     */
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (forkMarquee && isSelected != isVisible) isSelected = isVisible
     }
 
     override fun onAttachedToWindow() {
