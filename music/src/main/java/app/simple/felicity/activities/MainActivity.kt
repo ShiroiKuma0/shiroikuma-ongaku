@@ -121,7 +121,6 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
     @Inject
     lateinit var audioRepository: AudioRepository
 
-    private var isFirstLaunch = true
 
     /** Ensures the DAC launch-pulse only runs once, on the first resume. */
     private var dacPulseDone = false
@@ -243,7 +242,10 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
             binding.miniPlayer.hide(animated = false)
             setHomePanel()
 
-            startAudioDatabaseService()
+            // Fork (白い熊 音楽): no library scan because the main screen was created. Upstream
+            // started one here on every cold start; the library is scanned at set-up, when a
+            // directory is granted, by the refresh in the Library settings, and on resume
+            // when "Scan on App Resume" is on.
         }
 
         lifecycleScope.launch {
@@ -396,13 +398,6 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
         }
     }
 
-    private fun startAudioDatabaseService() {
-        // SAF access (at least one directory granted) is enough to start the scan.
-        if (applicationContext.isSAFAccessGranted()) {
-            AudioDatabaseService.startScan(applicationContext)
-        }
-    }
-
     /**
      * Dynamically resizes the mini player (and its floating action bar) based on a
      * provided slider value, allowing for fluid width scaling.
@@ -455,12 +450,15 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
         }
     }
 
+    /**
+     * Fork (白い熊 音楽): with "Scan on App Resume" on, the first resume after a cold start
+     * scans as well — upstream skipped it because its scan on creation had just run, and that
+     * scan is gone.
+     */
     private fun runDatabaseScanner() {
-        if (isFirstLaunch.not()) {
-            if (LibraryPreferences.isScannerOnResumeEnabled()) {
-                if (applicationContext.isSAFAccessGranted()) {
-                    AudioDatabaseService.refreshScan(applicationContext)
-                }
+        if (LibraryPreferences.isScannerOnResumeEnabled()) {
+            if (applicationContext.isSAFAccessGranted()) {
+                AudioDatabaseService.refreshScan(applicationContext)
             }
         }
     }
@@ -1045,11 +1043,6 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
         // refreshIfNoLyrics() is smart enough to skip this when lyrics are already loaded.
         lyricsManager.refreshIfNoLyrics()
         runDatabaseScanner()
-
-        // Flipped AFTER runDatabaseScanner() so the very first onResume() following a
-        // cold start (where isFirstLaunch is still true) never races with the initial
-        // scan kicked off from onCreate(). See startAudioDatabaseService() for details.
-        isFirstLaunch = false
 
         // One-shot pulse to discover a USB DAC that was already plugged in before the
         // app launched. The broadcast receiver only catches hotplug events while the
