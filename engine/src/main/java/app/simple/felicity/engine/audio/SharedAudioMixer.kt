@@ -161,7 +161,9 @@ class SharedAudioMixer(
                 Log.e(TAG, "Mixer cycle failed", t)
                 ERROR_RETRY_MS
             }
-            schedule(delay)
+            // Fork (白い熊 音楽): with no active source the loop lapses instead of polling every
+            // 20 ms around the clock. Play, pause, flush and every fade schedule it again.
+            if (delay != PARK) schedule(delay)
         }
     }
 
@@ -327,7 +329,12 @@ class SharedAudioMixer(
     }
 
     fun onSinkPause() {
-        post { pauseHardwareIfIdle() }
+        post {
+            pauseHardwareIfIdle()
+            // Fork (白い熊 音楽): one more cycle, so that a fade-out of the paused source still
+            // settles before the loop parks.
+            schedule(0)
+        }
     }
 
     fun onPlaybackParameters(parameters: PlaybackParameters) {
@@ -375,7 +382,7 @@ class SharedAudioMixer(
         }
     }
 
-    /** @return milliseconds until the next cycle. */
+    /** @return milliseconds until the next cycle, or [PARK] when no source is active. */
     private fun cycle(): Long {
         for (i in sources.indices) {
             val s = sources[i]
@@ -388,12 +395,12 @@ class SharedAudioMixer(
             return when {
                 pushPending() -> 0L
                 failures > 0 -> ERROR_RETRY_MS
-                sources.none { it.sink.isActive } -> IDLE_MS
+                sources.none { it.sink.isActive } -> PARK
                 else -> BUSY_RETRY_MS
             }
         }
 
-        if (sources.none { it.sink.isActive }) return IDLE_MS
+        if (sources.none { it.sink.isActive }) return PARK
 
         if (!hwConfigured) {
             val primary = sources.firstOrNull {
@@ -819,7 +826,8 @@ class SharedAudioMixer(
         private const val BLOCK_FRAMES = 1024
         private const val READ_FRAMES = 1024
         private const val MAX_READS_PER_CYCLE = 16
-        private const val IDLE_MS = 20L
+        /** Fork (白い熊 音楽): returned by [cycle] when nothing can happen until the next wake-up. */
+        private const val PARK = -1L
         private const val STARVED_MS = 4L
         private const val BUSY_RETRY_MS = 3L
         private const val ERROR_RETRY_MS = 100L
