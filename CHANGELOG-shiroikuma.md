@@ -2,6 +2,21 @@
 
 Everything built on top of stock Felicity, rebased onto each upstream release tag. Newest on top.
 
+## 0.0.38_alpha+015 — 2027-01-01
+
+### 白い熊 音楽
+
+- **Our own file dialog** replaces Android's picker wherever the app opens or saves a file or chooses a directory: the export, its directory and the import, the font, the cover of a song, the picture of an album or an artist, the equalizer preset, both Poweramp imports and the directory for the diagnostics. Five looks of the list, four orders, the storages and the directories used last, and a search by name, by tags or by regular expression through all directories below, with filters.
+- **Our own share dialog** replaces Android's sheet for songs, pictures and the diagnostics. Its pills can be moved, hidden and edited (name, icon, colour), and a destination inside another app can be added as a pill of its own.
+- **Access to all files** is asked for at a start by hand, as long as it is missing. Without it the app goes on with Android's picker.
+- **The music directories are chosen in our file dialog too**, at set-up, on the page “Manage Music Directories” and where access was lost. A directory chosen there needs no grant of its own, only the access to all files. Directories granted earlier in Android's picker stay as they are.
+- **A song keeps its place in the library when its directory is chosen anew**, whichever way: same row, same favourite mark, same playlists. A file that lies in two of the directories comes into the library once, where one of them was chosen in our dialog.
+- **Nothing is deleted because a directory is out of reach.** With the card out, or the access to all files off, the songs of a directory chosen in our dialog step aside at the next scan and come back with the first scan after it returns.
+- **UI page:** two new sections, “File dialog” (the access, the tag list, the colours) and “Share dialog” (the colours), with their Japanese strings.
+- **The buttons of the app's small dialogs have their pill frames.** Material's text button tinted the frame transparent.
+- “Reset the filter order” also resets the filters of the file dialog's search.
+- The build `+014` was a step of this work, the two dialogs without the music directories, and was not released.
+
 ## 0.0.38_alpha+013 — 2026-12-28
 
 ### 白い熊 音楽
