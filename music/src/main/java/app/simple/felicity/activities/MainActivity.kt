@@ -23,7 +23,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.core.app.ShareCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -85,6 +84,7 @@ import app.simple.felicity.shared.utils.ConditionUtils.isNotNull
 import app.simple.felicity.shared.utils.ConditionUtils.isNull
 import app.simple.felicity.shared.utils.UnitUtils.dpToPx
 import app.simple.felicity.shiroikuma.SkBackup
+import app.simple.felicity.shiroikuma.dialog.SkShareDialog
 import app.simple.felicity.theme.managers.ThemeManager
 import app.simple.felicity.ui.home.ArtFlowHome
 import app.simple.felicity.ui.home.Dashboard
@@ -875,12 +875,13 @@ class MainActivity : BaseActivity(), MiniPlayerCallbacks {
         val uris = songs.map { it.uri.toUri() } as ArrayList<Uri>
         if (uris.isEmpty()) return
 
-        val intent = ShareCompat.IntentBuilder(this)
-            .setType("audio/*")
-            .apply { uris.forEach { addStream(it) } }
-            .createChooserIntent()
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivity(intent)
+        val intent = Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
+            type = "audio/*"
+            if (uris.size > 1) putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            else putExtra(Intent.EXTRA_STREAM, uris[0])
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        SkShareDialog.open(this, intent)
     }
 
     /** Fork (白い熊 音楽): the volume swipe at the right edge of the player takes its touches here. */

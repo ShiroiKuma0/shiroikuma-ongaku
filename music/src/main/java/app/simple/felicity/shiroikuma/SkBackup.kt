@@ -15,6 +15,8 @@ import app.simple.felicity.repository.models.Audio
 import app.simple.felicity.repository.models.Playlist
 import app.simple.felicity.repository.models.PlaylistSongCrossRef
 import android.util.Log
+import app.simple.felicity.shiroikuma.dialog.SkFileDialogActivity
+import app.simple.felicity.shiroikuma.dialog.SkFiles
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -122,7 +124,9 @@ object SkBackup {
     private val NEVER_EXPORT = setOf(
             AutomationPreferences.ENABLED,
             AutomationPreferences.REQUIRE_TOKEN,
-            AutomationPreferences.TOKEN)
+            AutomationPreferences.TOKEN,
+            // the directories this phone used last in the file dialog
+            SkFileDialogActivity.USED)
 
     /** Progress units for the headless export — real counts, never a percentage. */
     const val UNIT_CATEGORY = "区分"
@@ -924,11 +928,17 @@ object SkBackup {
     fun getExportDir(context: Context): DocumentFile? {
         val uri = getDirUri(context) ?: return null
         return try {
-            DocumentFile.fromTreeUri(context, uri)?.takeIf { it.isDirectory }
+            // a path from the file dialog, or a tree granted through Android's picker
+            val dir = if (SkFiles.isPath(uri)) DocumentFile.fromFile(File(uri.path!!)) else DocumentFile.fromTreeUri(context, uri)
+            dir?.takeIf { it.isDirectory }
         } catch (e: Exception) {
             null
         }
     }
+
+    /** A new zip in [dir]. Behind a path a type would be added to the name once more: "x.zip.zip". */
+    fun createZip(dir: DocumentFile, name: String): DocumentFile? =
+        dir.createFile(if (SkFiles.isPath(dir.uri)) "" else "application/zip", name)
 
     /** The newest export zip in the configured directory, or null. */
     fun latestExport(context: Context): DocumentFile? {

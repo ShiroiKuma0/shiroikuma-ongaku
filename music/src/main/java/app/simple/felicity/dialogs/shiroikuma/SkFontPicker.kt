@@ -7,7 +7,6 @@ import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.AppCompatTextView
 import app.simple.felicity.R
 import app.simple.felicity.databinding.DialogSkFontPickerBinding
@@ -16,6 +15,7 @@ import app.simple.felicity.decorations.typeface.TypeFace
 import app.simple.felicity.decorations.typeface.TypeFaceTextView
 import app.simple.felicity.extensions.dialogs.ScopedBottomSheetFragment
 import app.simple.felicity.preferences.AppearancePreferences
+import app.simple.felicity.shiroikuma.dialog.SkOpenFile
 import app.simple.felicity.theme.managers.ThemeManager
 import app.simple.felicity.utils.SkFlash
 import java.io.File
@@ -33,7 +33,7 @@ class SkFontPicker : ScopedBottomSheetFragment() {
 
     var onFontChanged: (() -> Unit)? = null
 
-    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val importLauncher = registerForActivityResult(SkOpenFile(R.string.sk_files_for_font, arrayOf("ttf", "otf"), "*/*")) { uri ->
         if (uri != null) {
             importFont(uri)
         }
@@ -79,7 +79,7 @@ class SkFontPicker : ScopedBottomSheetFragment() {
         }
 
         addRow(getString(R.string.sk_add_font), Typeface.DEFAULT_BOLD, selected = false, accent = true) {
-            importLauncher.launch(arrayOf("*/*"))
+            importLauncher.launch(null)
         }
     }
 
@@ -111,7 +111,8 @@ class SkFontPicker : ScopedBottomSheetFragment() {
     private fun importFont(uri: android.net.Uri) {
         val resolver = requireContext().contentResolver
 
-        var name: String? = null
+        // a path from the file dialog carries its name itself
+        var name: String? = if (uri.scheme == "file") uri.lastPathSegment else null
         resolver.query(uri, null, null, null, null)?.use { cursor ->
             val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (index >= 0 && cursor.moveToFirst()) {

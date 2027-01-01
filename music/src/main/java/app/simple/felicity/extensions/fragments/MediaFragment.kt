@@ -14,10 +14,7 @@ import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.app.ShareCompat
 import androidx.core.net.toUri
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -38,6 +35,8 @@ import app.simple.felicity.databinding.DialogEditPlaylistBinding
 import app.simple.felicity.databinding.DialogPlaylistMenuBinding
 import app.simple.felicity.databinding.DialogQueueReplaceConfirmationBinding
 import app.simple.felicity.databinding.DialogSongMenuBinding
+import app.simple.felicity.shiroikuma.dialog.SkOpenFile
+import app.simple.felicity.shiroikuma.dialog.SkShareDialog
 import app.simple.felicity.utils.SkFlash
 import app.simple.felicity.preferences.ShiroikumaPreferences
 import app.simple.felicity.databinding.DialogSureBinding
@@ -111,8 +110,8 @@ open class MediaFragment : KeyboardScopedFragment(), MiniPlayerPolicy {
      * the user taps "Pick Artist Image" from the artist menu. The result comes back
      * as a content URI which we decode into a Bitmap and hand off to [ArtistCover].
      */
-    private val artistImagePickerLauncher: ActivityResultLauncher<PickVisualMediaRequest> =
-        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    private val artistImagePickerLauncher: ActivityResultLauncher<Uri?> =
+        registerForActivityResult(SkOpenFile.picture(R.string.sk_files_for_artist)) { uri ->
             val artist = pendingArtistForImagePick ?: return@registerForActivityResult
             pendingArtistForImagePick = null
             if (uri == null) return@registerForActivityResult
@@ -753,10 +752,11 @@ open class MediaFragment : KeyboardScopedFragment(), MiniPlayerPolicy {
                     // The audio URI is already a content:// URI with a persisted SAF grant,
                     // so we can pass it directly to the share sheet. No FileProvider detour needed.
                     val audioUri = audio.uri.toUri()
-                    ShareCompat.IntentBuilder(requireContext())
-                        .setType(audio.mimeType ?: "audio/*")
-                        .setStream(audioUri)
-                        .startChooser()
+                    SkShareDialog.open(requireContext(), Intent(Intent.ACTION_SEND).apply {
+                        type = audio.mimeType ?: "audio/*"
+                        putExtra(Intent.EXTRA_STREAM, audioUri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    })
                     dismiss()
                 }
 
@@ -1087,7 +1087,7 @@ open class MediaFragment : KeyboardScopedFragment(), MiniPlayerPolicy {
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(intent, getString(R.string.send)))
+        SkShareDialog.open(requireContext(), intent)
     }
 
     /**
@@ -1304,9 +1304,7 @@ open class MediaFragment : KeyboardScopedFragment(), MiniPlayerPolicy {
             binding.pickArtistImage.setOnClickListener {
                 // Store the artist so the picker result callback knows whose image to save.
                 pendingArtistForImagePick = artist
-                artistImagePickerLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
+                artistImagePickerLauncher.launch(null)
                 dismiss()
             }
         }
@@ -1370,7 +1368,7 @@ open class MediaFragment : KeyboardScopedFragment(), MiniPlayerPolicy {
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(intent, getString(R.string.send)))
+        SkShareDialog.open(requireContext(), intent)
     }
 
     private fun setShuffleButtonState() {

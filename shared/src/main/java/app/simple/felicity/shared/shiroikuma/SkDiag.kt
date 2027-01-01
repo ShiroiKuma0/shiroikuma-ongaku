@@ -294,12 +294,15 @@ object SkDiag {
      * so repeat exports never collide. Returns how many files landed.
      */
     fun export(context: Context, tree: Uri): Int {
-        val root = DocumentFile.fromTreeUri(context, tree) ?: return 0
+        // a path from the file dialog, or a tree granted through Android's picker
+        val byPath = tree.scheme == "file"
+        val root = (if (byPath) DocumentFile.fromFile(File(tree.path!!)) else DocumentFile.fromTreeUri(context, tree)) ?: return 0
         val target = root.createDirectory("${stampFormat.format(Date())}_ongaku-diag") ?: return 0
         val resolver: ContentResolver = context.contentResolver
         var copied = 0
         for (file in files(context)) {
-            val doc = target.createFile("text/plain", file.name) ?: continue
+            // behind a path a type would be added to the name once more: "x.txt.txt"
+            val doc = target.createFile(if (byPath) "" else "text/plain", file.name) ?: continue
             runCatching {
                 resolver.openOutputStream(doc.uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
                 copied++

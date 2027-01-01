@@ -7,8 +7,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import app.simple.felicity.R
@@ -20,6 +18,7 @@ import app.simple.felicity.repository.metadata.MetadataWriter
 import app.simple.felicity.repository.models.Audio
 import app.simple.felicity.repository.models.MetadataSearchResult
 import app.simple.felicity.repository.repositories.LrcRepository
+import app.simple.felicity.shiroikuma.dialog.SkOpenFile
 import app.simple.felicity.utils.ParcelUtils.parcelable
 import app.simple.felicity.viewmodels.panels.MetadataEditorViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -75,7 +74,7 @@ class MetadataEditor : MediaFragment() {
     private var pendingArtworkFile: File? = null
 
     private val pickArtwork = registerForActivityResult(
-            ActivityResultContracts.PickVisualMedia()
+            SkOpenFile.picture(R.string.sk_files_for_cover)
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
         handlePickedArtwork(uri)
@@ -212,8 +211,7 @@ class MetadataEditor : MediaFragment() {
      */
     private fun setupAlbumArtPicker() {
         val launchPicker = View.OnClickListener {
-            pickArtwork.launch(PickVisualMediaRequest(
-                    ActivityResultContracts.PickVisualMedia.ImageOnly))
+            pickArtwork.launch(null)
         }
 
         binding.albumArt.setOnClickListener(launchPicker)

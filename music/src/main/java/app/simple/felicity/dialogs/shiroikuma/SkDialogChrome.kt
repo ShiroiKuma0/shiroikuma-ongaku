@@ -77,9 +77,9 @@ object SkDialogChrome {
     /**
      * Frame the window and restyle whatever buttons the builder created; call once shown.
      * Pass [destructive] for a dialog whose confirmation deletes something: its main pill
-     * turns red, still unfilled.
+     * turns red, still unfilled. [insetDp] is the room between the frame and the edge of the window.
      */
-    fun style(dialog: AlertDialog, destructive: Boolean = false) {
+    fun style(dialog: AlertDialog, destructive: Boolean = false, insetDp: Int = 16) {
         val context = dialog.context
         val density = context.resources.displayMetrics.density
         val accent = accentColor()
@@ -88,7 +88,7 @@ object SkDialogChrome {
             setColor(backgroundColor())
             cornerRadius = AppearancePreferences.getCornerRadius()
             setStroke((2 * density).toInt(), borderColor())
-        }, (16 * density).toInt()))
+        }, (insetDp * density).toInt()))
 
         for (which in intArrayOf(DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL)) {
             val button = dialog.getButton(which) ?: continue
@@ -108,6 +108,9 @@ object SkDialogChrome {
             cornerRadius = 50 * density // > half the height -> a pill
             setStroke(((if (main) 3F else 1.25F) * density).toInt().coerceAtLeast(1), accent)
         }
+        // Material's text button tints any background transparent, and the frame with it.
+        button.backgroundTintList = null
+        button.letterSpacing = 0F
         button.background = RippleDrawable(ColorStateList.valueOf((accent and 0x00FFFFFF) or 0x4D000000), pill, null)
         button.setTextColor(if (accent == deleteColor() || !ShiroikumaPreferences.isEnabled()) accent
                             else ShiroikumaPreferences.getEffectiveColor(ShiroikumaPreferences.BUTTON_TEXT))

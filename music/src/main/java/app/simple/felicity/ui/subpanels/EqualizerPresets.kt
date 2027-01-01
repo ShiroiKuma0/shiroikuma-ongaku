@@ -5,7 +5,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -22,6 +21,7 @@ import app.simple.felicity.extensions.fragments.MediaFragment
 import app.simple.felicity.preferences.EqualizerPreferences
 import app.simple.felicity.repository.models.EqualizerPreset
 import app.simple.felicity.shared.utils.PEQFileParser
+import app.simple.felicity.shiroikuma.dialog.SkOpenFile
 import app.simple.felicity.theme.managers.ThemeManager
 import app.simple.felicity.viewmodels.dialogs.EqualizerPresetsViewModel
 import com.google.android.material.card.MaterialCardView
@@ -55,7 +55,7 @@ class EqualizerPresets : MediaFragment() {
      * Accepts any file type so the user can pick .txt, .peq, or whatever extension their
      * EQ tool happened to produce. The actual format validation happens in [PEQFileParser].
      */
-    private val peqFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val peqFilePicker = registerForActivityResult(SkOpenFile(R.string.sk_files_for_equalizer, null, "*/*")) { uri ->
         if (uri == null) return@registerForActivityResult
 
         val fileName = uri.lastPathSegment?.substringAfterLast("/") ?: "Imported Preset"
@@ -126,7 +126,7 @@ class EqualizerPresets : MediaFragment() {
                     viewModel.switchListType(EqualizerPresetsViewModel.ListType.HEADPHONE_PROFILES)
                 },
                 onImportClicked = {
-                    peqFilePicker.launch(arrayOf("*/*"))
+                    peqFilePicker.launch(null)
                 }
         )
         binding.recyclerView.adapter = adapter

@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import app.simple.felicity.shared.shiroikuma.SkDiag;
 import app.simple.felicity.shiroikuma.SkBackup;
 import app.simple.felicity.shiroikuma.SkLanguage;
+import app.simple.felicity.shiroikuma.dialog.SkFileAccess;
 import dagger.hilt.android.HiltAndroidApp;
 
 /**
@@ -42,6 +43,8 @@ public class FelicityApplication extends Application {
         // Fork (白い熊, 2026-09-10): favourites and playlists a restore could not attach yet
         // (the library was empty at the time) are attached at the end of every scan.
         SkBackup.installScanHook(this);
+        // Fork (白い熊 音楽): asks at a start by hand for the access to all files, as long as it is missing.
+        SkFileAccess.install(this);
     }
     
     @Override

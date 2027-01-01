@@ -252,7 +252,7 @@ class StateExportReceiver : BroadcastReceiver() {
     /** SAF write into the directory configured on the Export/Import panel. */
     private suspend fun writeToSaf(app: Context, dir: DocumentFile, name: String, cats: List<SkBackup.Cat>,
                                    progress: SkBackup.Progress, cancelled: SkBackup.Cancellation): Written {
-        val created = dir.createFile("application/zip", name)
+        val created = SkBackup.createZip(dir, name)
             ?: throw IllegalStateException("could not create $name")
         try {
             val counter = CountingOutputStream(app.contentResolver.openOutputStream(created.uri)
@@ -348,6 +348,7 @@ class StateExportReceiver : BroadcastReceiver() {
 
     /** Turns a SAF document uri into the filesystem path 白い熊 actually recognizes. */
     private fun humanPath(uri: Uri): String {
+        if (uri.scheme == "file") return uri.path.orEmpty()
         return runCatching {
             val documentId = DocumentsContract.getDocumentId(uri)
             if (documentId.startsWith("primary:")) {

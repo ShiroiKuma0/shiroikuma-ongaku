@@ -33,6 +33,27 @@
     <queries>
         <package android:name="shiroikuma.oyokanri" />
         <package android:name="shiroikuma.jiyusagyoban" />
+
+        <!-- Fork (白い熊 音楽): every app with an icon of its own, for the icons of the share dialog;
+             the apps that take what is shared; and those that offer direct targets. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND_MULTIPLE" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.SEND_TO_DESTINATION" />
+            <data android:mimeType="*/*" />
+        </intent>
     </queries>
 
     <application
@@ -74,6 +95,22 @@
                 android:name="android.app.lib_name"
                 android:value="" />
         </activity>
+
+        <!-- Fork (白い熊 音楽): the one dialog for saving, opening and choosing a directory, and the
+             share dialog. Both handle folding and turning themselves, so that nothing closes. -->
+        <activity
+            android:name=".shiroikuma.dialog.SkFileDialogActivity"
+            android:configChanges="touchscreen|keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:theme="@style/SkDialogActivityTheme"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <activity
+            android:name=".shiroikuma.dialog.SkShareActivity"
+            android:configChanges="touchscreen|keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:theme="@style/SkDialogActivityTheme"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <activity
             android:name=".activities.CrashReporterActivity"

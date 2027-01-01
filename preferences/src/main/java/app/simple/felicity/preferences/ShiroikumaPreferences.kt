@@ -148,6 +148,51 @@ object ShiroikumaPreferences {
     private const val FILTER_ORDER_PREFIX = "sk_filter_order_"
     private const val FILTER_PINS_PREFIX = "sk_filter_pins_"
 
+    // The file dialog: what stands in it, the field of a name or a search, and what a search finds.
+    const val FILE_SURROUND = "sk_file_surround"
+    const val FILE_SAVE = "sk_file_save"
+    const val FILE_OPEN = "sk_file_open"
+    const val FILE_DIRECTORY = "sk_file_directory"
+    const val FILE_NAME = "sk_file_name"
+    const val FILE_BOX_FRAME = "sk_file_box_frame"
+    const val FILE_MARK = "sk_file_mark"
+    const val FILE_BACK = "sk_file_back"
+    const val FILE_TOOL = "sk_file_tool"
+    const val FILE_ROW_LINE = "sk_file_row_line"
+    const val FILE_GRIP = "sk_file_grip"
+    const val FILE_ROOM = "sk_file_room"
+    const val FILE_ROOM_TRACK = "sk_file_room_track"
+    const val FILE_WARNING = "sk_file_warning"
+    const val FILE_FIELD_TEXT = "sk_file_field_text"
+    const val FILE_FIELD_FRAME = "sk_file_field_frame"
+    const val FILE_FIELD_SELECTION = "sk_file_field_selection"
+    const val FILE_SEARCH_NAME = "sk_file_search_name"
+    const val FILE_SEARCH_TAGS = "sk_file_search_tags"
+    const val FILE_SEARCH_REGEX = "sk_file_search_regex"
+    const val FILE_SEARCH_HOW = "sk_file_search_how"
+    const val FILE_FOUND_KINDS = "sk_file_found_kinds"
+    const val FILE_FOUND_CODES = "sk_file_found_codes"
+    const val FILE_FOUND_YEARS = "sk_file_found_years"
+    const val FILE_FOUND_DIRECTORIES = "sk_file_found_directories"
+    const val FILE_FOUND_PICTURES = "sk_file_found_pictures"
+    const val FILE_FOUND_VIDEOS = "sk_file_found_videos"
+    const val FILE_FOUND_AUDIO = "sk_file_found_audio"
+    const val FILE_FOUND_DOCUMENTS = "sk_file_found_documents"
+    const val FILE_FOUND_ARCHIVES = "sk_file_found_archives"
+    const val FILE_FOUND_APPS = "sk_file_found_apps"
+    const val FILE_FOUND_OTHER = "sk_file_found_other"
+
+    // The share dialog and the editor of its pills.
+    const val SHARE_FRAME = "sk_share_frame"
+    const val SHARE_LABEL = "sk_share_label"
+    const val SHARE_ADD = "sk_share_add"
+    const val SHARE_COUNT = "sk_share_count"
+    const val SHARE_COUNT_GROUND = "sk_share_count_ground"
+    const val SHARE_GRIP = "sk_share_grip"
+    const val SHARE_TRACK = "sk_share_track"
+    const val SHARE_TILE = "sk_share_tile"
+    const val SHARE_CAUTION = "sk_share_caution"
+
     /** Further sources of timed lyrics, asked beside LRCLIB. */
     const val LYRICS_NETEASE = "sk_lyrics_source_netease"
     const val LYRICS_KUGOU = "sk_lyrics_source_kugou"
@@ -208,7 +253,16 @@ object ShiroikumaPreferences {
             MENU_ICON_VIEW, MENU_ICON_BLOCK, MENU_ICON_DELETE,
             SECTION_BASE, SECTION_CONTROLS, SECTION_WORDS, SECTION_FRAME,
             SECTION_REACH, SECTION_WARNING, SECTION_FLASH,
-            CHIP_TEXT, CHIP_FRAME)
+            CHIP_TEXT, CHIP_FRAME,
+            FILE_SURROUND, FILE_SAVE, FILE_OPEN, FILE_DIRECTORY, FILE_NAME,
+            FILE_BOX_FRAME, FILE_MARK, FILE_BACK, FILE_TOOL, FILE_ROW_LINE,
+            FILE_GRIP, FILE_ROOM, FILE_ROOM_TRACK, FILE_WARNING, FILE_FIELD_TEXT,
+            FILE_FIELD_FRAME, FILE_FIELD_SELECTION, FILE_SEARCH_NAME, FILE_SEARCH_TAGS, FILE_SEARCH_REGEX,
+            FILE_SEARCH_HOW, FILE_FOUND_KINDS, FILE_FOUND_CODES, FILE_FOUND_YEARS, FILE_FOUND_DIRECTORIES,
+            FILE_FOUND_PICTURES, FILE_FOUND_VIDEOS, FILE_FOUND_AUDIO, FILE_FOUND_DOCUMENTS, FILE_FOUND_ARCHIVES,
+            FILE_FOUND_APPS, FILE_FOUND_OTHER, SHARE_FRAME, SHARE_LABEL, SHARE_ADD,
+            SHARE_COUNT, SHARE_COUNT_GROUND, SHARE_GRIP, SHARE_TRACK, SHARE_TILE,
+            SHARE_CAUTION)
 
     /** Removes every stored colour, so each role shows its default again. */
     fun resetAllColors() {
@@ -355,6 +409,47 @@ object ShiroikumaPreferences {
             SECTION_WARNING -> PALETTE_RED
             SECTION_FLASH -> PALETTE_ROSE
             CHIP_TEXT, CHIP_FRAME -> accent
+            FILE_SURROUND -> withAlpha(background, 0xB3)
+            FILE_SAVE -> PALETTE_ORANGE
+            FILE_OPEN -> PALETTE_LIGHT_BLUE
+            FILE_DIRECTORY -> PALETTE_HEAVY_BLUE
+            FILE_NAME -> PALETTE_LIGHT_BLUE
+            FILE_BOX_FRAME -> ColorUtils.blendARGB(background, accent, 0.7F)
+            FILE_MARK -> accent
+            FILE_BACK -> ColorUtils.blendARGB(background, accent, 0.55F)
+            FILE_TOOL -> accent
+            FILE_ROW_LINE -> ColorUtils.blendARGB(background, accent, 0.3F)
+            FILE_GRIP -> accent
+            FILE_ROOM -> accent
+            FILE_ROOM_TRACK -> ColorUtils.blendARGB(background, accent, 0.35F)
+            FILE_WARNING -> getEffectiveColor(BUTTON_DELETE)
+            FILE_FIELD_TEXT -> getEffectiveColor(DIALOG_TEXT)
+            FILE_FIELD_FRAME -> accent
+            FILE_FIELD_SELECTION -> withAlpha(accent, 0x66)
+            FILE_SEARCH_NAME -> PALETTE_ROSE
+            FILE_SEARCH_TAGS -> PALETTE_LIGHT_BLUE
+            FILE_SEARCH_REGEX -> PALETTE_ORANGE
+            FILE_SEARCH_HOW -> PALETTE_HEAVY_BLUE
+            FILE_FOUND_KINDS -> PALETTE_HEAVY_BLUE
+            FILE_FOUND_CODES -> accent
+            FILE_FOUND_YEARS -> PALETTE_ORANGE
+            FILE_FOUND_DIRECTORIES -> 0xFFFFFFFF.toInt()
+            FILE_FOUND_PICTURES -> PALETTE_LIGHT_BLUE
+            FILE_FOUND_VIDEOS -> PALETTE_ROSE
+            FILE_FOUND_AUDIO -> PALETTE_ORANGE
+            FILE_FOUND_DOCUMENTS -> accent
+            FILE_FOUND_ARCHIVES -> getEffectiveColor(SWITCH_OFF_DIM)
+            FILE_FOUND_APPS -> PALETTE_RED
+            FILE_FOUND_OTHER -> 0xFF9E9E9E.toInt()
+            SHARE_FRAME -> getEffectiveColor(MENU_ROW_FRAME)
+            SHARE_LABEL -> getEffectiveColor(MENU_LABEL)
+            SHARE_ADD -> getEffectiveColor(MENU_ICON_SHARE)
+            SHARE_COUNT -> getEffectiveColor(SETTINGS_NOTE)
+            SHARE_COUNT_GROUND -> getEffectiveColor(DIALOG_GROUND)
+            SHARE_GRIP -> accent
+            SHARE_TRACK -> ColorUtils.blendARGB(background, accent, 0.35F)
+            SHARE_TILE -> ColorUtils.blendARGB(background, accent, 0.55F)
+            SHARE_CAUTION -> PALETTE_ORANGE
             else -> text
         }
     }
@@ -514,7 +609,11 @@ object ShiroikumaPreferences {
     /** Every screen's chip order and pins go back to the default. */
     fun resetFilterOrder() {
         val prefs = getSharedPreferences()
-        val keys = prefs.all.keys.filter { it.startsWith(FILTER_ORDER_PREFIX) || it.startsWith(FILTER_PINS_PREFIX) }
+        val keys = prefs.all.keys.filter { 
+            it.startsWith(FILTER_ORDER_PREFIX) || it.startsWith(FILTER_PINS_PREFIX) ||
+                    // the filters of the file dialog's search
+                    it.startsWith("sk_filter.") && (it.endsWith(".groups") || it.endsWith(".pins") || ".chips." in it)
+        }
         prefs.edit { keys.forEach { remove(it) } }
     }
 

@@ -14,7 +14,6 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import app.simple.felicity.R
@@ -27,6 +26,7 @@ import app.simple.felicity.repository.metadata.MetadataWriter
 import app.simple.felicity.repository.models.Audio
 import app.simple.felicity.repository.models.MusicBrainzReleaseCandidate
 import app.simple.felicity.repository.repositories.MusicBrainzRepository
+import app.simple.felicity.shiroikuma.dialog.SkOpenFile
 import app.simple.felicity.theme.managers.ThemeManager
 import app.simple.felicity.utils.SkFlash
 import kotlinx.coroutines.CancellationException
@@ -78,7 +78,7 @@ class SkAlbumArtSearch : ScopedBottomSheetFragment() {
     private val cacheFiles = mutableListOf<File>()
 
     /** Manual source 1: the system document picker (same pattern as SkFontPicker). */
-    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val pickImageLauncher = registerForActivityResult(SkOpenFile.picture(R.string.sk_files_for_album)) { uri ->
         if (uri != null) {
             showManualConfirmation(getString(R.string.sk_art_source_storage)) { decodeUriScaled(uri) }
         }
@@ -102,7 +102,7 @@ class SkAlbumArtSearch : ScopedBottomSheetFragment() {
         binding.artistField.setText(requireArguments().getString(ARG_ARTIST).orEmpty())
 
         binding.buttonSearch.setOnClickListener { startSearch() }
-        binding.buttonPickImage.setOnClickListener { pickImageLauncher.launch(arrayOf("image/*")) }
+        binding.buttonPickImage.setOnClickListener { pickImageLauncher.launch(null) }
         binding.buttonPasteImage.setOnClickListener { pasteImage() }
         binding.artistField.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {

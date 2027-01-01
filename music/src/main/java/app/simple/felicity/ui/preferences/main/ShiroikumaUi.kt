@@ -27,7 +27,6 @@ import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
@@ -69,6 +68,12 @@ import app.simple.felicity.shiroikuma.PowerAmpRatingsImporter
 import app.simple.felicity.shiroikuma.SkBackup
 import app.simple.felicity.shiroikuma.SkFlowLayout
 import app.simple.felicity.shiroikuma.SkLanguage
+import app.simple.felicity.shiroikuma.dialog.SkFiles
+import app.simple.felicity.shiroikuma.dialog.SkOpenDirectory
+import app.simple.felicity.shiroikuma.dialog.SkOpenFile
+import app.simple.felicity.shiroikuma.dialog.SkSaveFile
+import app.simple.felicity.shiroikuma.dialog.SkShareDialog
+import app.simple.felicity.shiroikuma.dialog.SkTagStore
 import app.simple.felicity.theme.managers.ShiroikumaTheme
 import app.simple.felicity.theme.managers.ThemeManager
 import app.simple.felicity.ui.panels.Preferences
@@ -108,7 +113,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
     private var tokenValueView: TypeFaceTextView? = null
     private var tokenRowView: View? = null
     private var regenerateRowView: View? = null
-    private var allFilesValueView: TypeFaceTextView? = null
+    private val allFilesValueViews = ArrayList<TypeFaceTextView>()
 
     // Export/Import (Kōjiki flow): panel + row state
     private var eximDialog: AlertDialog? = null
@@ -118,29 +123,29 @@ class ShiroikumaUi : BasePreferenceFragment() {
     private var pendingExportCats: List<SkBackup.Cat>? = null
     private var pendingImportCats: List<SkBackup.Cat>? = null
 
-    /** SAF directory picker for the persisted export directory. */
-    private val eimDirPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    /** The export directory, chosen in the file dialog. */
+    private val eimDirPicker = registerForActivityResult(SkOpenDirectory(R.string.sk_files_for_export_directory)) { uri ->
         if (uri != null) {
             onEimDirPicked(uri)
         }
     }
 
     /** Save-as fallback used only while no export directory is configured. */
-    private val eimSaveAs = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    private val eimSaveAs = registerForActivityResult(SkSaveFile(R.string.sk_files_for_export, "application/zip")) { uri ->
         if (uri != null) {
             writePendingExportTo(uri)
         }
     }
 
     /** Import file picker (.zip export). */
-    private val eimImportPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val eimImportPicker = registerForActivityResult(SkOpenFile(R.string.sk_files_for_import, arrayOf("zip"), "application/zip", "application/octet-stream", "*/*")) { uri ->
         if (uri != null) {
             onEimFilePicked(uri)
         }
     }
 
     /** Document picker for the PowerAmp `.poweramp-backup` file (extension is custom, so mime is open). */
-    private val powerAmpBackupPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val powerAmpBackupPicker = registerForActivityResult(SkOpenFile(R.string.sk_files_for_poweramp_ratings, null, "*/*")) { uri ->
         if (uri != null) {
             importPowerAmpRatings(uri)
         }
@@ -153,14 +158,27 @@ class ShiroikumaUi : BasePreferenceFragment() {
      * Directory picker for the diagnostics export. Offered at “/sdcard/tmp” the first time, and
      * at whatever was picked last afterwards.
      */
-    private val diagExportPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val diagExportPicker = registerForActivityResult(SkOpenDirectory(R.string.sk_files_for_diag)) { uri ->
         if (uri != null) {
             onDiagExportTreeChosen(uri)
         }
     }
 
+    /** The tag list of the file dialog's search, an Org file. */
+    private val tagListPicker = registerForActivityResult(SkOpenFile(R.string.sk_files_for_tag_list, arrayOf("org"), "*/*")) { uri ->
+        val path = SkFiles.directory(uri)?.path
+        if (path != null) {
+            SkTagStore.store(path)
+            tagListView?.text = path
+        } else if (uri != null) {
+            // from Android's picker, out of a place that has no path
+            SkFlash.show(requireContext(), R.string.sk_files_no_path)
+        }
+    }
+    private var tagListView: TypeFaceTextView? = null
+
     /** Document picker for the PowerAmp album-art export (also a `.poweramp-backup` ZIP). */
-    private val powerAmpArtPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val powerAmpArtPicker = registerForActivityResult(SkOpenFile(R.string.sk_files_for_poweramp_art, null, "*/*")) { uri ->
         if (uri != null) {
             importPowerAmpArt(uri)
         }
@@ -187,7 +205,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
         // Opening the page queries the export directory for the latest export (Kōjiki flow).
         refreshEximRowStatus()
         // Coming back from the system grant page must show the new state, not the stale one.
-        allFilesValueView?.setText(allFilesAccessLabel())
+        allFilesValueViews.forEach { it.setText(allFilesAccessLabel()) }
         refreshDiagStored()
     }
 
@@ -343,6 +361,71 @@ class ShiroikumaUi : BasePreferenceFragment() {
             addColorRow(R.string.sk_color_toast_ground, ShiroikumaPreferences.TOAST_GROUND, indent = 2)
             addColorRow(R.string.sk_color_toast_frame, ShiroikumaPreferences.TOAST_FRAME, indent = 2)
             addColorRow(R.string.sk_color_toast_text, ShiroikumaPreferences.TOAST_TEXT, indent = 2)
+        },
+        Sec("file_dialog", R.string.sk_section_file_dialog, R.drawable.ic_folder_open_outline, ShiroikumaPreferences.SECTION_FRAME) {
+            addAllFilesAccessRow(indent = 1, label = R.string.sk_files_access)
+            val tagList = SkTagStore.path()
+            tagListView = addActionRow(R.string.sk_tag_list, indent = 1,
+                                       icon = R.drawable.ic_list, role = ShiroikumaPreferences.MENU_ICON_PERSON,
+                                       description = tagList.ifEmpty { getString(R.string.sk_tag_list_none) }) {
+                tagListPicker.launch(SkTagStore.path().takeIf { it.isNotEmpty() }?.let { Uri.fromFile(File(it).parentFile) })
+            }.actionDesc
+            addActionRow(R.string.sk_tag_list_forget, indent = 1, opens = false,
+                         icon = R.drawable.ic_reset, role = ShiroikumaPreferences.MENU_ICON_CONNECT) {
+                SkTagStore.store("")
+                tagListView?.setText(R.string.sk_tag_list_none)
+                SkFlash.show(requireContext(), R.string.sk_tag_list_forgotten)
+            }
+            addSubgroup(R.string.sk_group_file_panel, indent = 1)
+            addColorRow(R.string.sk_color_file_surround, ShiroikumaPreferences.FILE_SURROUND, indent = 2)
+            addColorRow(R.string.sk_color_file_save, ShiroikumaPreferences.FILE_SAVE, indent = 2)
+            addColorRow(R.string.sk_color_file_open, ShiroikumaPreferences.FILE_OPEN, indent = 2)
+            addColorRow(R.string.sk_color_file_directory, ShiroikumaPreferences.FILE_DIRECTORY, indent = 2)
+            addColorRow(R.string.sk_color_file_name, ShiroikumaPreferences.FILE_NAME, indent = 2)
+            addColorRow(R.string.sk_color_file_box_frame, ShiroikumaPreferences.FILE_BOX_FRAME, indent = 2)
+            addColorRow(R.string.sk_color_file_tool, ShiroikumaPreferences.FILE_TOOL, indent = 2)
+            addColorRow(R.string.sk_color_file_room, ShiroikumaPreferences.FILE_ROOM, indent = 2)
+            addColorRow(R.string.sk_color_file_room_track, ShiroikumaPreferences.FILE_ROOM_TRACK, indent = 2)
+            addColorRow(R.string.sk_color_file_warning, ShiroikumaPreferences.FILE_WARNING, indent = 2)
+            addSubgroup(R.string.sk_group_file_list, indent = 1)
+            addColorRow(R.string.sk_color_file_mark, ShiroikumaPreferences.FILE_MARK, indent = 2)
+            addColorRow(R.string.sk_color_file_back, ShiroikumaPreferences.FILE_BACK, indent = 2)
+            addColorRow(R.string.sk_color_file_row_line, ShiroikumaPreferences.FILE_ROW_LINE, indent = 2)
+            addColorRow(R.string.sk_color_file_grip, ShiroikumaPreferences.FILE_GRIP, indent = 2)
+            addSubgroup(R.string.sk_group_file_field, indent = 1)
+            addColorRow(R.string.sk_color_file_field_text, ShiroikumaPreferences.FILE_FIELD_TEXT, indent = 2)
+            addColorRow(R.string.sk_color_file_field_frame, ShiroikumaPreferences.FILE_FIELD_FRAME, indent = 2)
+            addColorRow(R.string.sk_color_file_field_selection, ShiroikumaPreferences.FILE_FIELD_SELECTION, indent = 2)
+            addSubgroup(R.string.sk_group_file_search, indent = 1)
+            addColorRow(R.string.sk_color_file_search_name, ShiroikumaPreferences.FILE_SEARCH_NAME, indent = 2)
+            addColorRow(R.string.sk_color_file_search_tags, ShiroikumaPreferences.FILE_SEARCH_TAGS, indent = 2)
+            addColorRow(R.string.sk_color_file_search_regex, ShiroikumaPreferences.FILE_SEARCH_REGEX, indent = 2)
+            addColorRow(R.string.sk_color_file_search_how, ShiroikumaPreferences.FILE_SEARCH_HOW, indent = 2)
+            addSubgroup(R.string.sk_group_file_found, indent = 1)
+            addColorRow(R.string.sk_color_file_found_kinds, ShiroikumaPreferences.FILE_FOUND_KINDS, indent = 2)
+            addColorRow(R.string.sk_color_file_found_codes, ShiroikumaPreferences.FILE_FOUND_CODES, indent = 2)
+            addColorRow(R.string.sk_color_file_found_years, ShiroikumaPreferences.FILE_FOUND_YEARS, indent = 2)
+            addColorRow(R.string.sk_color_file_found_directories, ShiroikumaPreferences.FILE_FOUND_DIRECTORIES, indent = 2)
+            addColorRow(R.string.sk_color_file_found_pictures, ShiroikumaPreferences.FILE_FOUND_PICTURES, indent = 2)
+            addColorRow(R.string.sk_color_file_found_videos, ShiroikumaPreferences.FILE_FOUND_VIDEOS, indent = 2)
+            addColorRow(R.string.sk_color_file_found_audio, ShiroikumaPreferences.FILE_FOUND_AUDIO, indent = 2)
+            addColorRow(R.string.sk_color_file_found_documents, ShiroikumaPreferences.FILE_FOUND_DOCUMENTS, indent = 2)
+            addColorRow(R.string.sk_color_file_found_archives, ShiroikumaPreferences.FILE_FOUND_ARCHIVES, indent = 2)
+            addColorRow(R.string.sk_color_file_found_apps, ShiroikumaPreferences.FILE_FOUND_APPS, indent = 2)
+            addColorRow(R.string.sk_color_file_found_other, ShiroikumaPreferences.FILE_FOUND_OTHER, indent = 2)
+        },
+        Sec("share_dialog", R.string.sk_section_share_dialog, R.drawable.ic_send, ShiroikumaPreferences.SECTION_REACH) {
+            addSubgroup(R.string.sk_group_share_list, indent = 1)
+            addColorRow(R.string.sk_color_share_frame, ShiroikumaPreferences.SHARE_FRAME, indent = 2)
+            addColorRow(R.string.sk_color_share_label, ShiroikumaPreferences.SHARE_LABEL, indent = 2)
+            addColorRow(R.string.sk_color_share_add, ShiroikumaPreferences.SHARE_ADD, indent = 2)
+            addColorRow(R.string.sk_color_share_count, ShiroikumaPreferences.SHARE_COUNT, indent = 2)
+            addColorRow(R.string.sk_color_share_count_ground, ShiroikumaPreferences.SHARE_COUNT_GROUND, indent = 2)
+            addColorRow(R.string.sk_color_share_grip, ShiroikumaPreferences.SHARE_GRIP, indent = 2)
+            addColorRow(R.string.sk_color_share_track, ShiroikumaPreferences.SHARE_TRACK, indent = 2)
+            addSubgroup(R.string.sk_group_share_editor, indent = 1)
+            addColorRow(R.string.sk_color_share_tile, ShiroikumaPreferences.SHARE_TILE, indent = 2)
+            addColorRow(R.string.sk_color_share_caution, ShiroikumaPreferences.SHARE_CAUTION, indent = 2)
         },
         Sec("icons", R.string.sk_section_icons, R.drawable.ic_image, ShiroikumaPreferences.SECTION_BASE) {
             addColorRow(R.string.sk_color_icon_regular, ShiroikumaPreferences.ICON_REGULAR, indent = 1)
@@ -681,6 +764,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
 
     private fun buildRows() {
         swatches.clear()
+        allFilesValueViews.clear()
         accentLines.clear()
         previewCards.clear()
         restyle.clear()
@@ -914,8 +998,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
     private fun launchDiagExport() {
         val initial = SkDiag.getExportTree(requireContext())
                 ?: DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:tmp")
-        runCatching { diagExportPicker.launch(initial) }
-            .onFailure { diagExportPicker.launch(null) }
+        diagExportPicker.launch(initial)
     }
 
     private fun onDiagExportTreeChosen(tree: Uri) {
@@ -937,7 +1020,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
             SkFlash.show(requireContext(), R.string.sk_diag_share_none)
             return
         }
-        startActivity(Intent.createChooser(intent, getString(R.string.sk_diag_share)))
+        SkShareDialog.open(requireContext(), intent)
     }
 
     /** Says exactly what disappears before anything does. */
@@ -1277,8 +1360,8 @@ class ShiroikumaUi : BasePreferenceFragment() {
      * 自由作業盤 batch run would not collect our zip alongside the other apps'. Tapping
      * opens the system grant page; the state re-reads on every return to this page.
      */
-    private fun addAllFilesAccessRow(indent: Int) {
-        val row = addActionRow(R.string.sk_automation_allfiles, indent, opens = true,
+    private fun addAllFilesAccessRow(indent: Int, @StringRes label: Int = R.string.sk_automation_allfiles) {
+        val row = addActionRow(label, indent, opens = true,
                                icon = R.drawable.ic_folder_open_outline,
                                description = getString(allFilesAccessLabel())) {
             if (hasAllFilesAccess()) {
@@ -1288,7 +1371,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
             }
         }
         // The grant state is this row's explanation, re-read on every return to the page.
-        allFilesValueView = row.actionDesc
+        allFilesValueViews += row.actionDesc
     }
 
     private fun hasAllFilesAccess(): Boolean {
@@ -1321,7 +1404,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
                      icon = R.drawable.ic_star_16dp, role = ShiroikumaPreferences.MENU_ICON_SHARE,
                      description = getString(R.string.sk_import_poweramp_desc)) {
             // The .poweramp-backup extension carries no registered mime type, so accept anything.
-            powerAmpBackupPicker.launch(arrayOf("*/*"))
+            powerAmpBackupPicker.launch(null)
         }
     }
 
@@ -1331,7 +1414,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
                      icon = R.drawable.ic_image, role = ShiroikumaPreferences.MENU_ICON_SHARE,
                      description = getString(R.string.sk_import_poweramp_art_desc)) {
             // The .poweramp-backup extension carries no registered mime type, so accept anything.
-            powerAmpArtPicker.launch(arrayOf("*/*"))
+            powerAmpArtPicker.launch(null)
         }
     }
 
@@ -1623,7 +1706,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
             try {
                 withContext(Dispatchers.IO) {
                     val dir = SkBackup.getExportDir(app) ?: throw IllegalStateException("export directory unavailable")
-                    val created = dir.createFile("application/zip", name)
+                    val created = SkBackup.createZip(dir, name)
                         ?: throw IllegalStateException("could not create $name")
                     file = created
                     app.contentResolver.openOutputStream(created.uri)?.use { out ->
@@ -1670,7 +1753,7 @@ class ShiroikumaUi : BasePreferenceFragment() {
             return
         }
         pendingImportCats = cats
-        eimImportPicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+        eimImportPicker.launch(SkBackup.getDirUri(context))
     }
 
     private fun onEimFilePicked(uri: Uri) {
