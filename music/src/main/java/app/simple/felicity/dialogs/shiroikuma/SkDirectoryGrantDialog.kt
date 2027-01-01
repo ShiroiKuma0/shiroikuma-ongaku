@@ -13,7 +13,6 @@ import android.util.TypedValue
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
@@ -23,7 +22,10 @@ import app.simple.felicity.decorations.typeface.TypeFaceTextView
 import app.simple.felicity.decorations.utils.SkDirectoryGrants
 import app.simple.felicity.preferences.AppearancePreferences
 import app.simple.felicity.preferences.ShiroikumaPreferences
+import app.simple.felicity.preferences.SkMusicTrees
 import app.simple.felicity.repository.services.AudioDatabaseService
+import app.simple.felicity.shiroikuma.dialog.SkFiles
+import app.simple.felicity.shiroikuma.dialog.SkOpenDirectory
 import app.simple.felicity.theme.managers.ThemeManager
 import app.simple.felicity.utils.SkFlash
 
@@ -48,7 +50,7 @@ class SkDirectoryGrantDialog : DialogFragment() {
 
     private var body: TypeFaceTextView? = null
 
-    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { granted: Uri? ->
+    private val picker = registerForActivityResult(SkOpenDirectory(R.string.sk_files_for_music)) { granted: Uri? ->
         val context = context ?: return@registerForActivityResult
         if (granted != null && SkDirectoryGrants.persist(context, granted)) {
             SkFlash.show(context, R.string.sk_grant_regranted)
@@ -73,6 +75,8 @@ class SkDirectoryGrantDialog : DialogFragment() {
             // stays up while the picker is out and closes only once nothing is missing.
             dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
                 val next = SkDirectoryGrants.missing(context).firstOrNull() ?: run { dismissAllowingStateLoss(); return@setOnClickListener }
+                // A directory of the file dialog comes back with the access to all files alone.
+                if (SkMusicTrees.isOwn(next) && SkFiles.askable && !SkFiles.allowed && SkFiles.openSettings(context)) return@setOnClickListener
                 runCatching { picker.launch(SkDirectoryGrants.initialUriFor(next)) }
                     .onFailure { SkFlash.show(context, it.message ?: it.javaClass.simpleName) }
             }
@@ -83,6 +87,16 @@ class SkDirectoryGrantDialog : DialogFragment() {
             refresh()
         }
         return dialog
+    }
+
+    /** Back from the page for the access to all files: what it brought back is scanned. */
+    override fun onResume() {
+        super.onResume()
+        val context = context ?: return
+        if (SkDirectoryGrants.missing(context).isEmpty() && SkDirectoryGrants.anyRecordedHeld(context)) {
+            AudioDatabaseService.startScan(context.applicationContext)
+            dismissAllowingStateLoss()
+        }
     }
 
     /** Redraw the list of missing directories; close when there is nothing left to ask for. */
@@ -143,6 +157,8 @@ class SkDirectoryGrantDialog : DialogFragment() {
                 cornerRadius = 50 * density // > half the height -> a pill
                 setStroke((1.5F * density).toInt(), accent)
             }
+            // Material's text button tints any background transparent, and the frame with it.
+            button.backgroundTintList = null
             button.background = RippleDrawable(ColorStateList.valueOf((accent and 0x00FFFFFF) or 0x33000000), pill, null)
             button.setTextColor(accent)
             button.transformationMethod = null // no all-caps

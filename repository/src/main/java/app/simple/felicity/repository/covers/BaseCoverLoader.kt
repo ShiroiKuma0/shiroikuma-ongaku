@@ -10,6 +10,7 @@ import android.util.Log
 import android.util.LruCache
 import androidx.core.net.toUri
 import app.simple.felicity.preferences.SAFPreferences
+import app.simple.felicity.preferences.SkMusicTrees
 import app.simple.felicity.repository.covers.BaseCoverLoader.loadEmbeddedArtwork
 import app.simple.felicity.repository.covers.BaseCoverLoader.loadExternalArtwork
 import app.simple.felicity.repository.covers.BaseCoverLoader.loadExternalArtworkSAF
@@ -337,14 +338,17 @@ internal object BaseCoverLoader {
         }
 
         // Find the tree URI whose root covers our parent document ID.
-        val treeUri = SAFPreferences.getTreeUris().firstNotNullOfOrNull { uriStr ->
+        val treeUri = SAFPreferences.getTreeUris()
+            // Fork: a directory of the file dialog first, as long as it can be read; it needs no grant.
+            .sortedByDescending { it.toUri().let { tree -> SkMusicTrees.isOwn(tree) && SkMusicTrees.readable(tree) } }
+            .firstNotNullOfOrNull { uriStr ->
             val candidate = uriStr.toUri()
             val rootDocId = try {
                 DocumentsContract.getTreeDocumentId(candidate)
             } catch (e: Exception) {
                 return@firstNotNullOfOrNull null
             }
-            if (parentDocId.startsWith(rootDocId)) candidate else null
+            if (SkMusicTrees.covers(rootDocId, parentDocId)) candidate else null
         }
 
         if (treeUri == null) {

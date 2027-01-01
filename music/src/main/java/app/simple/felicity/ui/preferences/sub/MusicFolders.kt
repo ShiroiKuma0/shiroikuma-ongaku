@@ -6,18 +6,21 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
+import app.simple.felicity.R
 import app.simple.felicity.adapters.ui.lists.AdapterFolderList
 import app.simple.felicity.databinding.FragmentGenericRecyclerViewBinding
+import app.simple.felicity.decorations.utils.SkDirectoryGrants
 import app.simple.felicity.extensions.fragments.MediaFragment
 import app.simple.felicity.preferences.SAFPreferences
+import app.simple.felicity.shiroikuma.dialog.SkOpenDirectory
+import app.simple.felicity.utils.SkFlash
 
 /**
  * The "Music Folders" preference panel.
  *
  * Shows the user all the folders they've already granted access to,
- * lets them add more via the system's folder picker (SAF), and lets
+ * lets them add more via the fork's own file dialog, and lets
  * them remove any folder they no longer want the app to scan.
  *
  * We use the Storage Access Framework here instead of asking for broad
@@ -29,21 +32,15 @@ class MusicFolders : MediaFragment() {
 
     private lateinit var binding: FragmentGenericRecyclerViewBinding
 
-    /**
-     * Opens the system folder picker. When the user picks a folder, we lock in
-     * a persistent read permission so we can still access it after a reboot.
-     */
-    private val folderPickerLauncher = registerForActivityResult(
-            ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
+    /** A further music directory, chosen in the app's own file dialog, or in Android's picker without the access to all files. */
+    private val directoryPicker = registerForActivityResult(SkOpenDirectory(R.string.sk_files_for_music)) { uri: Uri? ->
         if (uri != null) {
-            // Lock in the permission so it survives process restarts and reboots.
-            // Without this call, the grant expires when the process dies.
-            requireContext().contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-            SAFPreferences.addTreeUri(uri.toString())
+            val context = requireContext()
+            val already = SkDirectoryGrants.alreadyIn(context, uri)
+            when {
+                already != null -> SkFlash.show(context, getString(R.string.sk_music_directory_already, SkDirectoryGrants.displayPathOf(already)))
+                !SkDirectoryGrants.persist(context, uri) -> SkFlash.show(context, R.string.sk_music_directory_unusable)
+            }
             refreshList()
         }
     }
@@ -69,9 +66,7 @@ class MusicFolders : MediaFragment() {
         return AdapterFolderList(
                 uris = SAFPreferences.getTreeUris().toList(),
                 onAdd = {
-                    // Launch the system directory picker — the result comes back
-                    // to folderPickerLauncher.
-                    folderPickerLauncher.launch(null)
+                    directoryPicker.launch(null)
                 },
                 onRemove = { uriString ->
                     removeFolder(uriString)

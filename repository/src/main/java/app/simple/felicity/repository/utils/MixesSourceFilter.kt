@@ -4,6 +4,7 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import app.simple.felicity.preferences.LibraryPreferences
+import app.simple.felicity.preferences.SkMusicTrees
 import app.simple.felicity.repository.models.Audio
 
 /**
@@ -41,8 +42,7 @@ class MixesSourceFilter private constructor(
         /** True when [other] is this folder or lives inside it. */
         fun covers(other: FolderKey): Boolean {
             if (!authority.equals(other.authority, ignoreCase = true)) return false
-            return other.documentId == documentId ||
-                    other.documentId.startsWith("$documentId/")
+            return SkMusicTrees.covers(documentId, other.documentId)
         }
     }
 
@@ -83,7 +83,7 @@ class MixesSourceFilter private constructor(
 
     companion object {
 
-        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
+        private const val EXTERNAL_STORAGE_AUTHORITY = SkMusicTrees.STORAGE
 
         val EMPTY = MixesSourceFilter(emptyList())
 
@@ -113,7 +113,8 @@ class MixesSourceFilter private constructor(
             val authority = uri.authority ?: return null
             val documentId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
                     ?: return null
-            return FolderKey(authority, documentId)
+            // Fork: a directory stays left out when it is chosen anew through the other provider.
+            return FolderKey(SkMusicTrees.normal(authority), documentId)
         }
 
         /**

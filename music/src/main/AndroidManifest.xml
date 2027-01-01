@@ -227,6 +227,19 @@
             android:name="app.simple.felicity.shared.shiroikuma.SkDiagReceiver"
             android:exported="false" />
 
+        <!-- Fork (白い熊 音楽): the music directories chosen in the file dialog. Only the system and the app
+             itself may ask it; it offers no storage in Android's picker. -->
+        <provider
+            android:name=".shiroikuma.SkMusicProvider"
+            android:authorities="${applicationId}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

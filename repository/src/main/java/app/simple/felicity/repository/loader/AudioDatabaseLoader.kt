@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.annotation.WorkerThread
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
+import app.simple.felicity.preferences.SkMusicTrees
 import app.simple.felicity.repository.database.dao.AudioDao
 import app.simple.felicity.repository.database.instances.AudioDatabase
 import app.simple.felicity.repository.loader.MediaStorePaths.buildMediaStorePathMap
@@ -135,15 +136,11 @@ class AudioDatabaseLoader @Inject constructor(private val context: Context) {
     private fun newScanScope() = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     /**
-     * Returns the set of SAF tree URIs the user has actively granted access to,
-     * reading directly from the system's persisted permission list rather than
-     * a separate preferences store — this way the list always reflects reality.
+     * Returns the set of tree URIs the app can read now: those in the system's persisted
+     * permission list and, in the fork, the directories chosen in the app's own file dialog.
      */
     private fun getGrantedTreeUriStrings(): Set<String> {
-        return context.contentResolver.persistedUriPermissions
-            .filter { it.isReadPermission }
-            .map { it.uri.toString() }
-            .toSet()
+        return SkMusicTrees.held(context).map { it.toString() }.toSet()
     }
 
     suspend fun processAudioFiles() {
@@ -186,7 +183,7 @@ class AudioDatabaseLoader @Inject constructor(private val context: Context) {
 
             // Phase 1 — collect every audio file from all SAF tree URIs.
             notification.setPhase(notificationGeneration, LoaderNotification.Phase.DISCOVERING)
-            val allSAFFiles = mutableListOf<SAFFile>()
+            val everyFile = mutableListOf<SAFFile>()
             val scanner = AudioScanner()
             var foundCount = 0
             for (uriStr in treeUriStrings) {
@@ -197,14 +194,28 @@ class AudioDatabaseLoader @Inject constructor(private val context: Context) {
                     notification.updateFound(notificationGeneration, ++foundCount)
                 }
                 Log.d(TAG, "Found ${files.size} audio files in $uriStr (collected in ${System.currentTimeMillis() - collectStart}ms)")
-                allSAFFiles.addAll(files)
+                everyFile.addAll(files)
             }
+            // Fork: a file that lies in two of the directories comes into the library once.
+            val allSAFFiles = SkMusicTrees.once(everyFile) { it.uri }
 
             Log.d(TAG, "Reconciling database with current SAF grants...")
             notification.setPhase(notificationGeneration, LoaderNotification.Phase.CLEANING)
             val discoveredUris = allSAFFiles.map { it.uri.toString() }.toSet()
 
             val allAudio = dao?.getAllAudioListAll() ?: emptyList()
+
+            // Fork: a song whose directory was chosen anew, in the file dialog instead of Android's picker or
+            // the other way round, keeps its row: same file, other address.
+            val moved = SkMusicTrees.moved(allAudio, { it.uri }, discoveredUris)
+            if (moved.isNotEmpty() && dao != null) {
+                moved.forEach { (audio, address) ->
+                    audio.uri = address
+                    audio.isAvailable = true
+                }
+                dao.update(moved.map { it.first })
+                Log.d(TAG, "Moved ${moved.size} songs to the new address of their directory")
+            }
 
             reconcileDatabase(treeUriStrings, discoveredUris, allAudio)
 
@@ -426,6 +437,16 @@ class AudioDatabaseLoader @Inject constructor(private val context: Context) {
                     if (!audio.isAvailable) {
                         Log.d(TAG, "Restoring available SAF file: $path")
                         audio.isAvailable = true
+                        toUpdate.add(audio)
+                    }
+                    return@forEach
+                }
+
+                // Fork: the directory belongs to the library, but its card is out or the access to all
+                // files is off. Its songs step aside and come back; they are never deleted for that.
+                if (SkMusicTrees.isAway(path)) {
+                    if (audio.isAvailable) {
+                        audio.isAvailable = false
                         toUpdate.add(audio)
                     }
                     return@forEach

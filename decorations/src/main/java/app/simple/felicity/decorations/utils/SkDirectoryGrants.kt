@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import app.simple.felicity.preferences.SAFPreferences
+import app.simple.felicity.preferences.SkMusicTrees
+import java.io.File
 
 /**
  * Storage Access Framework grants for the music directories the library is built on — held,
@@ -26,15 +28,8 @@ import app.simple.felicity.preferences.SAFPreferences
  */
 object SkDirectoryGrants {
 
-    private const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"
-
-    /** The tree URIs this installation still holds a persisted read permission for. */
-    fun heldTrees(context: Context): List<Uri> = runCatching {
-        context.contentResolver.persistedUriPermissions
-            .filter { it.isReadPermission }
-            .map { it.uri }
-            .filter { isTree(it) }
-    }.getOrDefault(emptyList())
+    /** The trees this installation can read now: granted ones, and those chosen in the app's own file dialog. */
+    fun heldTrees(context: Context): List<Uri> = SkMusicTrees.held(context)
 
     /** The directories the library is built on — what the user picked, restored or not. */
     fun recordedTrees(): List<Uri> = SAFPreferences.getTreeUris()
@@ -52,7 +47,7 @@ object SkDirectoryGrants {
         val wanted = runCatching { DocumentsContract.getTreeDocumentId(target) }.getOrNull() ?: return null
         return heldTrees(context).firstOrNull { tree ->
             val held = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
-            held != null && tree.authority == target.authority && isAncestorId(held, wanted)
+            held != null && SkMusicTrees.normal(tree.authority.orEmpty()) == SkMusicTrees.normal(target.authority.orEmpty()) && isAncestorId(held, wanted)
         }
     }
 
@@ -74,23 +69,50 @@ object SkDirectoryGrants {
     fun initialUriFor(tree: Uri): Uri? {
         val id = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: return null
         // The picker wants a *document* URI to land on, not the tree URI itself.
-        return runCatching { DocumentsContract.buildDocumentUri(tree.authority ?: EXTERNAL_STORAGE, id) }.getOrNull()
+        return runCatching { DocumentsContract.buildDocumentUri(tree.authority ?: SkMusicTrees.STORAGE, id) }.getOrNull()
     }
 
+    /** The directory of the library that [picked] already belongs to, itself or as a part; null when it is new. */
+    fun alreadyIn(context: Context, picked: Uri): Uri? {
+        val id = SkMusicTrees.treeIdOf(addressOf(picked) ?: return null) ?: return null
+        val held = heldTrees(context).toSet()
+        return recordedTrees().firstOrNull { tree ->
+            tree in held && SkMusicTrees.normal(tree.authority.orEmpty()) == SkMusicTrees.STORAGE &&
+                    SkMusicTrees.treeIdOf(tree)?.let { isAncestorId(it, id) } == true
+        }
+    }
+
+    /** A directory of the file dialog is a path and becomes a tree of the app's own provider; a granted tree stays one. */
+    private fun addressOf(picked: Uri): Uri? =
+        if (picked.scheme == "file") picked.path?.let { SkMusicTrees.treeOf(File(it)) } else picked
+
     /**
-     * Keep what the picker just handed back — persistably, so it survives the next launch — and
-     * record it as a music directory. Idempotent: re-granting a directory already in the list is a no-op
-     * for the list.
+     * Record what was just chosen as a music directory, and keep the grant that came with it, if it came from Android's
+     * picker. One that lies in a readable directory of the library already is not recorded twice. Recorded directories
+     * that the new one stands in for - not readable any more, or chosen in the file dialog and lying inside it - go.
      */
-    fun persist(context: Context, granted: Uri): Boolean {
-        val taken = runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                    granted,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            true
-        }.getOrDefault(false)
-        if (taken) SAFPreferences.addTreeUri(granted.toString())
-        return taken
+    fun persist(context: Context, picked: Uri): Boolean {
+        val tree = addressOf(picked) ?: return false
+        if (!SkMusicTrees.isOwn(tree)) {
+            val taken = runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                        tree,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                true
+            }.getOrDefault(false)
+            if (!taken) return false
+        } else {
+            if (alreadyIn(context, picked) != null) return true
+            if (!SkMusicTrees.readable(tree)) return false
+        }
+        val id = SkMusicTrees.treeIdOf(tree) ?: return false
+        val held = heldTrees(context).toSet()
+        recordedTrees().filter { old ->
+            old != tree && SkMusicTrees.normal(old.authority.orEmpty()) == SkMusicTrees.normal(tree.authority.orEmpty()) &&
+                    (SkMusicTrees.isOwn(old) || old !in held) && SkMusicTrees.treeIdOf(old)?.let { isAncestorId(id, it) } == true
+        }.forEach { SAFPreferences.removeTreeUri(it.toString()) }
+        SAFPreferences.addTreeUri(tree.toString())
+        return true
     }
 
     /** Drop the recorded directories this install does not hold — the user has said they are gone. */
@@ -104,9 +126,6 @@ object SkDirectoryGrants {
         val relative = id.substringAfter(':', missingDelimiterValue = id)
         return relative.ifEmpty { id }
     }
-
-    private fun isTree(uri: Uri): Boolean =
-        runCatching { DocumentsContract.isTreeUri(uri) }.getOrElse { uri.pathSegments.firstOrNull() == "tree" }
 
     /** True when [candidate] is [ancestor] itself or something beneath it, by whole segments. */
     private fun isAncestorId(ancestor: String, candidate: String): Boolean {

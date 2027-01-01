@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.annotation.WorkerThread
 import androidx.core.net.toUri
 import app.simple.felicity.core.m3u.M3uParser
+import app.simple.felicity.preferences.SkMusicTrees
 import app.simple.felicity.repository.database.instances.AudioDatabase
 import app.simple.felicity.repository.models.Audio
 import app.simple.felicity.repository.models.Playlist
@@ -58,9 +59,7 @@ class PlaylistDatabaseLoader @Inject constructor(private val context: Context) {
         val startTime = System.currentTimeMillis()
         Log.d(TAG, "Starting M3U playlist processing...")
 
-        val treeUriStrings = context.contentResolver.persistedUriPermissions
-            .filter { it.isReadPermission }
-            .map { it.uri.toString() }
+        val treeUriStrings = SkMusicTrees.held(context).map { it.toString() }
 
         val playlistDao = audioDatabase.playlistDao()
         val audioDao = audioDatabase.audioDao() ?: run {
@@ -69,15 +68,21 @@ class PlaylistDatabaseLoader @Inject constructor(private val context: Context) {
         }
 
         // Collect every M3U file from all granted SAF trees.
-        val m3uFiles = mutableListOf<SAFFile>()
+        val everyM3u = mutableListOf<SAFFile>()
         val scanner = AudioScanner()
         for (uriStr in treeUriStrings) {
             val found = scanner.getM3uFiles(context, uriStr.toUri())
             Log.d(TAG, "Found ${found.size} M3U file(s) in $uriStr")
-            m3uFiles.addAll(found)
+            everyM3u.addAll(found)
         }
+        val m3uFiles = SkMusicTrees.once(everyM3u) { it.uri }
 
-        val existingPlaylists = playlistDao.getAllM3uPlaylists()
+        // Fork: a playlist whose directory was chosen anew keeps its row, see [SkMusicTrees.moved].
+        val stored = playlistDao.getAllM3uPlaylists()
+        val moved = SkMusicTrees.moved(stored, { it.m3uFilePath }, m3uFiles.map { it.uri.toString() })
+            .associate { (playlist, address) -> playlist.id to playlist.copy(m3uFilePath = address) }
+        moved.values.forEach { playlistDao.updatePlaylist(it) }
+        val existingPlaylists = stored.map { moved[it.id] ?: it }
         val existingByKey = existingPlaylists.associateBy { it.m3uFilePath ?: "" }
 
         // Find which M3U files actually need to be parsed (new or modified)
@@ -89,7 +94,7 @@ class PlaylistDatabaseLoader @Inject constructor(private val context: Context) {
 
         val visitedKeys = m3uFiles.map { it.uri.toString() }.toSet()
         val stalePlaylists = existingPlaylists.filter {
-            it.m3uFilePath != null && it.m3uFilePath !in visitedKeys
+            it.m3uFilePath != null && it.m3uFilePath !in visitedKeys && !SkMusicTrees.isAway(it.m3uFilePath!!)
         }
 
         if (filesToProcess.isEmpty() && stalePlaylists.isEmpty()) {

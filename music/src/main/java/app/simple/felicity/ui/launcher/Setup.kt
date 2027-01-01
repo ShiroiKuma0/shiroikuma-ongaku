@@ -1,7 +1,6 @@
 package app.simple.felicity.ui.launcher
 
 import android.Manifest
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,8 +18,10 @@ import app.simple.felicity.decorations.utils.PermissionUtils.isReadMediaAudioPer
 import app.simple.felicity.decorations.utils.PermissionUtils.isSAFAccessGranted
 import app.simple.felicity.decorations.utils.SkDirectoryGrants
 import app.simple.felicity.extensions.fragments.MediaFragment
-import app.simple.felicity.preferences.SAFPreferences
 import app.simple.felicity.repository.services.AudioDatabaseService
+import app.simple.felicity.shiroikuma.dialog.SkFiles
+import app.simple.felicity.shiroikuma.dialog.SkOpenDirectory
+import app.simple.felicity.utils.SkFlash
 
 /**
  * The first screen the user sees after installing the app.
@@ -47,24 +48,16 @@ class Setup : MediaFragment() {
         updateReadMediaAudioPermissionStatus()
     }
 
-    /**
-     * Opens the system directory picker and waits for the user to choose a directory.
-     * Once they pick one, we lock in the persistent read permission and save the URI.
-     */
-    private val safFolderPickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        if (uri != null) {
-            // Lock in a persistent read permission so we can still access the
-            // directory after the app restarts (SAF permissions survive reboots only
-            // when you call this — without it, the grant expires with the process).
-            requireContext().contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-            SAFPreferences.addTreeUri(uri.toString())
+    /** The music directory, chosen in the app's own file dialog, or in Android's picker without the access to all files. */
+    private val directoryPicker = registerForActivityResult(SkOpenDirectory(R.string.sk_files_for_music)) { uri: Uri? ->
+        if (uri != null && !SkDirectoryGrants.persist(requireContext(), uri)) {
+            SkFlash.show(requireContext(), R.string.sk_music_directory_unusable)
         }
-
         updateSAFPermissionStatus()
     }
+
+    /** The access to all files was asked for from here once; after that Android's picker stands in for it. */
+    private var accessAsked = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = FragmentSetupBinding.inflate(inflater, container, false)
@@ -88,10 +81,14 @@ class Setup : MediaFragment() {
                 // Fork: after a restore the list already names the directory this install cannot
                 // read — open the picker there, so re-granting is a confirmation, not a search.
                 val lost = SkDirectoryGrants.missing(requireContext()).firstOrNull()
-                safFolderPickerLauncher.launch(lost?.let { SkDirectoryGrants.initialUriFor(it) })
+                if (SkFiles.askable && !SkFiles.allowed && !accessAsked) {
+                    accessAsked = true
+                    if (SkFiles.openSettings(requireContext())) return@runCatching
+                }
+                directoryPicker.launch(lost?.let { SkDirectoryGrants.initialUriFor(it) })
             }.onFailure {
-                Log.e(TAG, "Failed to launch SAF folder picker", it)
-                showWarning("Failed to launch folder picker:" + it.message)
+                Log.e(TAG, "Failed to open the directory picker", it)
+                showWarning("Failed to open the directory picker: " + it.message)
             }
         }
 
@@ -170,9 +167,9 @@ class Setup : MediaFragment() {
     }
 
     private fun setGrantedFoldersText() {
-        val uris = requireContentResolver().persistedUriPermissions.map { it.uri }
+        val uris = SkDirectoryGrants.heldTrees(requireContext())
 
-        Log.d(TAG, "Persisted URI permissions: $uris")
+        Log.d(TAG, "Readable music directories: $uris")
 
         val granted = if (uris.isEmpty()) {
             getString(R.string.no_folders_granted)

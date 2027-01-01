@@ -6,6 +6,7 @@ import androidx.core.net.toUri
 import androidx.sqlite.db.SimpleSQLiteQuery
 import app.simple.felicity.core.utils.StringUtils.normalizeForSearch
 import app.simple.felicity.preferences.LibraryPreferences
+import app.simple.felicity.preferences.SkMusicTrees
 import app.simple.felicity.repository.database.dao.PlaybackStateDao
 import app.simple.felicity.repository.database.instances.AudioDatabase
 import app.simple.felicity.repository.models.Album
@@ -451,15 +452,8 @@ class AudioRepository @Inject constructor(
         return audioDatabase.audioDao()?.getFilteredAudio(minDurationMs(), minSizeBytes())?.map { audioList ->
 
             // Grab the document IDs of all trees the user has granted read access to.
-            val grantedTreeDocIds = context.contentResolver.persistedUriPermissions
-                .filter { it.isReadPermission }
-                .mapNotNull { perm ->
-                    try {
-                        DocumentsContract.getTreeDocumentId(perm.uri)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
+            val grantedTreeDocIds = SkMusicTrees.held(context)
+                .mapNotNull { SkMusicTrees.treeIdOf(it) }
                 .toSet()
 
             grantedTreeDocIds.mapNotNull { treeDocId ->
@@ -471,7 +465,7 @@ class AudioRepository @Inject constructor(
                 // Every audio file whose document ID starts with this tree belongs here.
                 val songsUnder = audioList.filter { audio ->
                     val docId = docIdOf(audio.uri) ?: return@filter false
-                    docId.startsWith("$treeDocId/") || docId == treeDocId
+                    SkMusicTrees.covers(treeDocId, docId)
                 }
 
                 Folder(

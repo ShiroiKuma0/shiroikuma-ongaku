@@ -10,6 +10,7 @@ import app.simple.felicity.databinding.AdapterFolderListHeaderBinding
 import app.simple.felicity.databinding.AdapterFolderListItemBinding
 import app.simple.felicity.decorations.overscroll.VerticalListViewHolder
 import app.simple.felicity.decorations.utils.RecyclerViewUtils
+import app.simple.felicity.preferences.SkMusicTrees
 
 /**
  * Adapter for showing a list of saved SAF folder URIs.
@@ -73,7 +74,8 @@ class AdapterFolderList(
                 }
 
                 holder.binding.name.text = docFile?.name ?: uriString
-                holder.binding.path.text = uriString
+                // Fork: a directory of the file dialog is shown by its path.
+                holder.binding.path.text = if (SkMusicTrees.isOwn(uri)) SkMusicTrees.treeIdOf(uri)?.let { SkMusicTrees.pathOf(it) } ?: uriString else uriString
 
                 holder.binding.remove.setOnClickListener { onRemove(uriString) }
             }

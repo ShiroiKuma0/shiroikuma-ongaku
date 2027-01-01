@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import app.simple.felicity.extensions.viewmodels.WrappedViewModel
 import app.simple.felicity.preferences.LibraryPreferences
+import app.simple.felicity.preferences.SkMusicTrees
 import app.simple.felicity.repository.models.Folder
 import app.simple.felicity.repository.repositories.AudioRepository
 import app.simple.felicity.repository.utils.MixesSourceFilter
@@ -131,7 +132,7 @@ class MixesBlacklistViewModel @AssistedInject constructor(
                 val authority = granted[folder.path] ?: return@mapNotNull null
                 val treeUri = DocumentsContract.buildTreeDocumentUri(authority, folder.path)
                 val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, folder.path)
-                val key = MixesSourceFilter.FolderKey(authority, folder.path)
+                val key = MixesSourceFilter.FolderKey(SkMusicTrees.normal(authority), folder.path)
 
                 MixesFolderRow(
                         documentUri = documentUri.toString(),
@@ -152,7 +153,7 @@ class MixesBlacklistViewModel @AssistedInject constructor(
             } else {
                 folders.map { folder ->
                     val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, folder.path)
-                    val key = MixesSourceFilter.FolderKey(authority, folder.path)
+                    val key = MixesSourceFilter.FolderKey(SkMusicTrees.normal(authority), folder.path)
 
                     MixesFolderRow(
                             documentUri = documentUri.toString(),
@@ -232,8 +233,11 @@ class MixesBlacklistViewModel @AssistedInject constructor(
         val current = LibraryPreferences.getMixesFolderBlacklist()
         if (current.isEmpty()) return
 
+        // Fork: the directories of the file dialog count while they cannot be read, too.
         val grantedKeys = grantedTrees().map { (documentId, authority) ->
-            MixesSourceFilter.FolderKey(authority, documentId)
+            MixesSourceFilter.FolderKey(SkMusicTrees.normal(authority), documentId)
+        } + SkMusicTrees.recordedOwn().mapNotNull { tree ->
+            SkMusicTrees.treeIdOf(tree)?.let { MixesSourceFilter.FolderKey(SkMusicTrees.STORAGE, it) }
         }
 
         val valid = current.filter { entry ->
@@ -253,15 +257,9 @@ class MixesBlacklistViewModel @AssistedInject constructor(
     private fun grantedTrees(): Map<String, String> {
         val result = mutableMapOf<String, String>()
 
-        for (permission in getApplication<Application>().contentResolver.persistedUriPermissions) {
-            if (!permission.isReadPermission) continue
-
-            val authority = permission.uri.authority ?: continue
-            val treeDocumentId = runCatching {
-                DocumentsContract.getTreeDocumentId(permission.uri)
-            }.getOrNull() ?: continue
-
-            result[treeDocumentId] = authority
+        // the trees with a grant come first and keep their place
+        for (tree in SkMusicTrees.held(getApplication())) {
+            result.putIfAbsent(SkMusicTrees.treeIdOf(tree) ?: continue, tree.authority ?: continue)
         }
 
         return result
